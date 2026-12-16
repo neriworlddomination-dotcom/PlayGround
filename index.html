@@ -99,12 +99,13 @@ function addCitizenModel(n){
  if(!citizenTemplate||n.model)return;
  n.g.children.filter(o=>o.userData.citizenFallback).forEach(o=>n.g.remove(o));
  const model=T.SkeletonUtils.clone(citizenTemplate.scene);
- const tint=new T.Color().setHSL((n.index*.61803398875)%1,.24,.82);
+ const skin=SKIN[(n.index*3)%SKIN.length];
+ const cloth=CLOTHES[(n.index*5+4)%CLOTHES.length];
  model.traverse(o=>{
   if(!o.isMesh)return;
   o.castShadow=o.receiveShadow=true;
   const mats=Array.isArray(o.material)?o.material:[o.material];
-  const varied=mats.map(mat=>{const copy=mat.clone();copy.color.multiply(tint);copy.roughness=.78;copy.metalness=.02;return copy});
+  const varied=mats.map((mat,j)=>{const copy=mat.clone();const name=(mat.name||o.name||'').toLowerCase();const base=/skin|head|face|body/.test(name)?skin:/cloth|shirt|pants|jacket|wear|dress/.test(name)?cloth:(j%3===0?cloth:j%3===1?skin:ACCENT[n.index%ACCENT.length]);copy.color=new T.Color(base);copy.roughness=.78;copy.metalness=.02;return copy});
   o.material=Array.isArray(o.material)?varied:varied[0];
  });
  n.g.add(model);n.model=model;
