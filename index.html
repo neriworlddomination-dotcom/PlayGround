@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090b14" />
+  <title>NEON REQUIEM — Afterlight</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game" class="game-shell">
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="Neon Requiem home"><span class="mark">N</span><span>NEON <b>REQUIEM</b><small>AFTERLIGHT / 2089</small></span></a>
+      <div class="top-center"><span class="live-dot"></span> NIGHT CITY // PACIFICA WARD <span class="divider">|</span> <span id="clock">02:17 AM</span></div>
+      <button id="menuBtn" class="quiet-btn" aria-label="Open menu">☰ <span>MENU</span></button>
+    </header>
+
+    <main id="titleScreen" class="title-screen">
+      <div class="title-art" aria-hidden="true"><div class="moon"></div><div class="tower t1"></div><div class="tower t2"></div><div class="tower t3"></div><div class="tower t4"></div><div class="rain"></div><div class="title-scan"></div></div>
+      <div class="title-copy"><p class="eyebrow">A CHROME-SOAKED STORY RPG</p><h1>THE CITY<br/>OWES YOU <i>NOTHING.</i></h1><p class="intro">You have 72 hours before a dead woman’s memory is erased from the world. Find out who killed her. Decide what her truth is worth.</p>
+        <button id="startBtn" class="primary-btn">JACK IN <span>→</span></button><p class="tiny-note">A story about borrowed time, chosen family, and the things we leave behind.</p>
+      </div>
+      <div class="title-bottom"><span>NEW GAME</span><span>WASD / ARROWS TO NAVIGATE · MOUSE TO CHOOSE</span><span>BUILD 2.08.89</span></div>
+    </main>
+
+    <section id="buildScreen" class="build-screen hidden">
+      <div class="build-heading"><p class="eyebrow">FIRST, WHO ARE YOU?</p><h2>Pick your edge.</h2><p>Your past shapes your tools. It won't write your ending.</p></div>
+      <div class="build-cards">
+        <button class="build-card selected" data-build="runner"><span class="card-icon">⌘</span><span class="card-tag">GHOST IN THE WIRES</span><strong>NETRUNNER</strong><span>Turn the city into a weapon. Read the signals others miss.</span><small>QUICKHACKS · DEEP DIVE · +2 INT</small></button>
+        <button class="build-card" data-build="solo"><span class="card-icon">ϟ</span><span class="card-tag">BUILT TO ENDURE</span><strong>SOLO</strong><span>When subtlety fails, make sure you are the last one standing.</span><small>COMBAT · TOUGHNESS · +2 BODY</small></button>
+        <button class="build-card" data-build="ghost"><span class="card-icon">◈</span><span class="card-tag">A FACE IN THE CROWD</span><strong>FIXER</strong><span>Everybody wants something. You know what it costs.</span><small>DIALOGUE · STREETWISE · +2 COOL</small></button>
+      </div>
+      <div class="build-footer"><button id="beginStory" class="primary-btn">CONFIRM IDENTITY <span>→</span></button></div>
+    </section>
+
+    <section id="playScreen" class="play-screen hidden">
+      <div class="mission-strip"><div><span class="mission-label">CURRENT OPERATION</span><strong id="missionName">01 — A GHOST IN THE RAIN</strong></div><div class="deadline"><span>MEMORY PURGE IN</span><strong id="deadline">71:42:18</strong></div><div class="rep"><span>STREET CRED</span><strong id="cred">00</strong></div></div>
+      <div class="game-grid">
+        <aside class="left-rail">
+          <div class="portrait-card"><div class="portrait-art v"></div><div class="portrait-caption"><span>YOUR HANDLE</span><strong id="handleName">VANTA</strong><small id="buildName">NETRUNNER // LEVEL 01</small></div></div>
+          <div class="stat-box"><div class="box-title">VITALS <span>●●●</span></div><div class="meter-label"><span>INTEGRITY</span><b id="hpText">100 / 100</b></div><div class="meter"><i id="hpBar" style="width:100%"></i></div><div class="meter-label"><span>NEURAL LOAD</span><b id="ramText">00 / 06</b></div><div class="meter ram"><i id="ramBar" style="width:0%"></i></div><div class="meter-label"><span>SANDEVISTAN</span><b id="sandyText">READY</b></div><div class="meter sandy"><i id="sandyBar" style="width:100%"></i></div></div>
+          <div class="crew-box"><div class="box-title">YOUR PEOPLE <span>02</span></div><div class="crew-person"><span class="avatar mira">M</span><span><b>MIRA SOL</b><small>FIXER · UNKNOWN</small></span><i id="miraHeart">◇</i></div><div class="crew-person"><span class="avatar rook">R</span><span><b>ROOK</b><small>EX-CORPO · ALLY</small></span><i>●</i></div></div>
+          <div class="quick-controls"><span>QUICK ACCESS</span><button id="sandyBtn"><kbd>Q</kbd> SANDEVISTAN <b id="sandyBtnText">READY</b></button><button id="journalBtn"><kbd>J</kbd> JOURNAL <b>↗</b></button></div>
+        </aside>
+
+        <section class="center-column">
+          <div class="scene-frame"><div id="sceneArt" class="scene-art scene-rain"><div class="scene-vignette"></div><div class="scene-person"></div><div class="scene-caption"><span id="sceneLocation">PACIFICA // THE DROWNED MILE</span><span id="sceneWeather">ACID RAIN · 03°C</span></div><div id="sandyFx" class="sandy-fx hidden"><span>TIME DILATION</span><b>00:08</b><small>WORLD: 12%</small></div></div></div>
+          <div class="story-card"><div class="story-meta"><span id="speakerLabel">INCOMING // MIRA SOL</span><span id="chapterLabel">CHAPTER 01 · THE DROWNED MILE</span></div><h2 id="storyTitle">A ghost in the rain</h2><div id="storyText" class="story-text"></div><div id="choices" class="choices"></div><div id="combatPanel" class="combat-panel hidden"></div></div>
+          <div class="bottom-hint"><span><b>TIP</b> Your choices echo. People remember how you treat them.</span><span id="saveStatus">AUTOSAVE ON</span></div>
+        </section>
+
+        <aside class="right-rail">
+          <div class="right-card objective-card"><div class="box-title">OBJECTIVES <span>▤</span></div><div id="objectives"></div></div>
+          <div class="right-card contacts-card"><div class="box-title">ON YOUR FREQUENCY <span>LIVE</span></div><div class="contact"><span class="contact-avatar mira">MS</span><div><b>MIRA SOL</b><small>THE FIXER</small><p>“You still owe me a sunrise.”</p></div><span class="signal">◉</span></div><div class="contact"><span class="contact-avatar rook">RK</span><div><b>ROOK</b><small>OLD UNIT / NEW PROBLEMS</small><p>“Don't let her get in your head.”</p></div><span class="signal dim">◉</span></div></div>
+          <div class="right-card quest-card"><div class="box-title">AVAILABLE GIGS <span id="gigCount">01</span></div><div id="sideQuestEntry" class="gig-entry"><div class="gig-icon">♡</div><div><b>THE BLUE HOUR</b><small>PERSONAL · MIRA SOL</small><p>Some debts aren't measured in eddies.</p><button id="sideQuestBtn">VIEW GIG <span>→</span></button></div></div><div id="gigLocked" class="locked-gig"><span>▣</span> More gigs unlock as the story unfolds.</div></div>
+          <button id="saveBtn" class="save-btn">▣ &nbsp; SAVE &amp; MENU</button>
+        </aside>
+      </div>
+    </section>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card"><button id="closeModal" class="modal-close">×</button><div id="modalContent"></div></div></div>
+    <div id="toast" class="toast hidden"></div>
+    <footer class="footer"><span>NEON REQUIEM</span><span>AN ORIGINAL STORY · YOUR CHOICES SHAPE THE AFTERLIGHT</span><span>© 2089 AFTERLIGHT INTERACTIVE</span></footer>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
