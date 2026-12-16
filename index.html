@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>VEIL//CITY — A story that won't let go</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23090d17'/%3E%3Cpath d='M32 8l19 19-19 29L13 27z' fill='none' stroke='%2373f5df' stroke-width='5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="world"></canvas>
+    <div class="scanlines"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Veil City home"><span class="brand-mark">V</span><span>VEIL<span class="slash">//</span>CITY</span></a>
+      <div class="top-center"><span class="live-dot"></span> SECTOR 04 · THE SINK</div>
+      <div class="top-actions"><button class="icon-btn" id="map-btn" title="Map">⌖</button><button class="icon-btn" id="settings-btn" title="Settings">⚙</button><button class="icon-btn" id="pause-btn" title="Pause">Ⅱ</button></div>
+    </header>
+
+    <section class="mission-card glass">
+      <div class="eyebrow" id="mode-label">MAIN STORY <span>CHAPTER 01</span></div>
+      <h1 id="mission-title">A voice in the static</h1>
+      <p id="mission-copy">Follow the signal to the old transit relay. Someone is waiting on the other side.</p>
+      <div class="mission-progress"><div class="progress-track"><i id="mission-progress"></i></div><span id="progress-label">0 / 3</span></div>
+      <button class="text-link" id="switch-mode">↗ &nbsp;Switch to Lifelines</button>
+    </section>
+
+    <section class="vitals glass">
+      <div class="vital-head"><span>VITALS</span><span id="health-value">100%</span></div>
+      <div class="health-track"><i id="health-bar"></i></div>
+      <div class="vital-bottom"><span><b class="cyan">◈</b> SYNC <strong id="sync-value">68%</strong></span><span id="danger-state"><i></i> CLEAR</span></div>
+    </section>
+
+    <div class="companion-tag" id="companion-tag"><span class="companion-icon">✳</span><div><b>NYX</b><small>only you can see her</small></div><span class="voice-wave"><i></i><i></i><i></i></span></div>
+
+    <div class="interaction" id="interaction"><span class="keycap">E</span><span id="interaction-label">INTERACT</span></div>
+
+    <section class="quest-toast glass" id="toast"><span class="toast-icon">✦</span><div><small>NEW LIFELINE</small><b id="toast-title">A softer frequency</b></div><button id="toast-close">×</button></section>
+
+    <section class="bottom-left glass"><div class="weapon-chip"><span class="weapon-icon">⌁</span><div><small>EQUIPPED</small><b id="weapon-name">Pulse sidearm</b></div><span class="ammo">∞</span></div><button class="inventory-open" id="inventory-btn">INVENTORY <span>▤</span></button></section>
+
+    <div class="controls-hint" id="controls-hint"><span>WASD</span> MOVE <i>·</i> <span>SHIFT</span> SPRINT <i>·</i> <span>E</span> INTERACT <i>·</i> <span>SPACE</span> FIRE</div>
+    <div class="crosshair"><i></i><i></i></div>
+    <div class="location-label"><span>◉</span> THE SINK <small>23:47 / NIGHT CYCLE</small></div>
+
+    <div class="touch-controls" id="touch-controls"><div class="joystick" id="joystick"><div class="joy-knob" id="joy-knob"></div></div><div class="touch-actions"><button id="touch-interact">E<br><small>USE</small></button><button id="touch-fire">◎<br><small>FIRE</small></button></div></div>
+
+    <div class="modal-backdrop" id="modal-backdrop">
+      <section class="modal glass" id="modal-content"></section>
+    </div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
