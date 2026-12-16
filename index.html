@@ -37,6 +37,8 @@ button{display:block;width:100%;margin:6px 0;padding:11px;background:#1a0030;col
 <div id="dlg"></div>
 <div id="menu"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THREE,pick=a=>a[Math.random()*a.length|0];
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.75));
@@ -82,7 +84,8 @@ const mk=new T.Mesh(new T.SphereGeometry(.22,6,6),new T.MeshBasicMaterial({color
 g.add(b,h,l,mk);if(boss)g.scale.setScalar(1.8);g.position.set(x,0,z);S.add(g);
 const e={g,hp:boss?500:60,boss,cd:1+Math.random(),burn:0,stun:0,mk};[b,h,l].forEach(o=>o.userData.e=e);E.push(e)}
 function spawnN(n,cx,cz,r){for(let i=0;i<n;i++)for(let k=0;k<20;k++){const a=Math.random()*6.28,d=r*(.6+Math.random()*.4),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(free(x,z)){spawnE(x,z);break}}}
-// Roaming citizens are separate from combat encounters: each gets a small, bespoke low-poly rig.
+// Roaming citizens are separate from combat encounters.  They use a licensed skinned human GLB
+// and vary by scale, skin tone, clothing tint, accessories, and animation timing.
 const NAMES=['Ari','Juno','Sol','Mako','Inez','Kade','Rin','Lux','Niko','Vale','Tavi','Sable','Mina','Oren','Zed','Aya','Kit','Noor','Cato','Yuki','Bex','Rafi','Lio','Vera','Ash','Dara','Ren','Miri','Eli','Nova'];
 const SKIN=[0xf1c6a5,0xc98e69,0x8e5c46,0xe2ad83,0x684332,0xf4d5b8,0xa96d50,0xd59b78,0x75503d,0xe9b99a];
 const HAIR=[0x101018,0x33231e,0x8a4c26,0xe3c178,0xc72d52,0x4ab6c5,0x6256a8,0xe6e1d4,0x243b2c,0x7d263a];
@@ -91,40 +94,51 @@ const ACCENT=[0x00f0ff,0xff2a6d,0xfcee0a,0xb967ff,0x67ffb5,0xff8a35];
 const nmat=(c,rough=.72,metal=0)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
 function nbox(g,geo,mat,x,y,z){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);return o}
 function ncyl(g,r1,r2,h,mat,x,y,z,sides=7){return nbox(g,new T.CylinderGeometry(r1,r2,h,sides),mat,x,y,z)}
+let citizenTemplate=null,citizenClip=null,citizenLoadError=false;
+function addCitizenModel(n){
+ if(!citizenTemplate||n.model)return;
+ n.g.children.filter(o=>o.userData.citizenFallback).forEach(o=>n.g.remove(o));
+ const model=T.SkeletonUtils.clone(citizenTemplate.scene);
+ const tint=new T.Color().setHSL((n.index*.61803398875)%1,.24,.82);
+ model.traverse(o=>{
+  if(!o.isMesh)return;
+  o.castShadow=o.receiveShadow=true;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  const varied=mats.map(mat=>{const copy=mat.clone();copy.color.multiply(tint);copy.roughness=.78;copy.metalness=.02;return copy});
+  o.material=Array.isArray(o.material)?varied:varied[0];
+ });
+ n.g.add(model);n.model=model;
+ if(citizenClip){n.mixer=new T.AnimationMixer(model);n.action=n.mixer.clipAction(citizenClip);n.action.play();n.action.time=n.phase%citizenClip.duration;n.action.setEffectiveTimeScale(.72+(n.index%7)*.09)}
+}
+function citizenReady(g){
+ citizenTemplate=g;
+ if(citizenTemplate.animations&&citizenTemplate.animations.length)citizenClip=citizenTemplate.animations[0];
+ N.forEach(addCitizenModel);
+}
+new T.GLTFLoader().load('/public/models/walking-human.glb',citizenReady,undefined,e=>{citizenLoadError=true;console.warn('Citizen model could not load',e)});
 function makeCitizen(i,x,z){
- const g=new T.Group(),skin=nmat(pick(SKIN)),hair=nmat(pick(HAIR)),cloth=nmat(pick(CLOTHES)),pants=nmat(pick(CLOTHES)),shoe=nmat([0x101116,0x20242b,0x40362f,0xddd8cd]),accent=nmat(pick(ACCENT),.35,.35),eye=nmat(0x15151b,.3),style=Math.random()*5|0;
- const h=.91+Math.random()*.22,wide=.88+Math.random()*.24,top=new T.Group();top.scale.set(wide,h,wide);g.add(top);
- nbox(top,new T.BoxGeometry(.52,.67,.32),cloth,0,1.05,0);
- nbox(top,new T.BoxGeometry(.4,.25,.3),pants,0,.59,0);
- ncyl(top,.12,.13,.13,skin,0,1.44,0,7);
- const head=new T.Group();head.position.y=1.68;top.add(head);
- const headGeo=new T.SphereGeometry(.235,9,7);headGeo.scale(1,.98,.92);nbox(head,headGeo,skin,0,0,0);
- nbox(head,new T.BoxGeometry(.055,.08,.04),skin,0,-.12,.18);
- nbox(head,new T.BoxGeometry(.045,.035,.025),eye,-.085,.025,.207);nbox(head,new T.BoxGeometry(.045,.035,.025),eye,.085,.025,.207);
- nbox(head,new T.BoxGeometry(.15,.025,.018),hair,0,-.075,.207);
- if(style===0){const cap=new T.Mesh(new T.SphereGeometry(.245,8,5,0,Math.PI*2,0,Math.PI*.56),hair);cap.position.y=.045;head.add(cap)}
- else if(style===1){ncyl(head,.24,.22,.11,hair,0,.16,0,8);for(let q=-1;q<=1;q++)ncyl(head,.035,.08,.3,hair,q*.14,.25,-.02,6)}
- else if(style===2){nbox(head,new T.BoxGeometry(.48,.16,.3),hair,0,.11,-.03);ncyl(head,.13,.15,.38,hair,.18,-.07,0,7)}
- else if(style===3){const hood=nbox(head,new T.BoxGeometry(.5,.4,.42),cloth,0,.13,-.04);hood.position.y=.12}
- else {ncyl(head,.27,.25,.09,hair,0,.18,0,8);nbox(head,new T.BoxGeometry(.53,.04,.48),accent,0,.19,0)}
- const legs=[];for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.14,.56,0);top.add(leg);legs.push(leg);ncyl(leg,.105,.13,.38,pants,0,-.19,0,7);ncyl(leg,.085,.105,.35,pants,0,-.53,0,7);nbox(leg,new T.BoxGeometry(.17,.13,.29),shoe,0,-.73,.055)}
- const arms=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*.32,1.32,0);top.add(arm);arms.push(arm);ncyl(arm,.09,.115,.38,cloth,0,-.18,0,7);ncyl(arm,.07,.09,.34,skin,0,-.51,0,7);nbox(arm,new T.BoxGeometry(.12,.13,.12),skin,0,-.73,.015)}
- // Deliberately varied streetwear details make silhouettes readable even at a distance.
- if(i%4===0){nbox(top,new T.BoxGeometry(.16,.38,.35),nmat(pick(CLOTHES)),.3,.91,-.17);nbox(top,new T.BoxGeometry(.035,.55,.025),accent,-.12,1.06,.168)}
- else if(i%4===1){nbox(top,new T.BoxGeometry(.45,.11,.34),accent,0,1.36,.015);nbox(top,new T.BoxGeometry(.08,.38,.025),accent,.2,1.02,.17)}
- else if(i%4===2){nbox(top,new T.BoxGeometry(.07,.55,.026),accent,.12,1.04,.17);nbox(top,new T.BoxGeometry(.25,.06,.025),accent,0,.79,.17)}
- else {ncyl(top,.04,.04,.46,accent,.22,1.05,.03,6);nbox(top,new T.BoxGeometry(.15,.12,.035),accent,-.15,.88,.18)}
- if(i%5===0){const visor=nbox(head,new T.BoxGeometry(.39,.075,.045),accent,0,.025,.214);visor.material=accent}
- if(i%6===0){nbox(top,new T.BoxGeometry(.52,.08,.32),nmat(0x161921),0,1.48,0);nbox(top,new T.BoxGeometry(.34,.18,.28),hair,0,1.57,-.02)}
- g.position.set(x,0,z);S.add(g);
- return {g,name:NAMES[i%NAMES.length],line:pick(['Keep your head down and your chrome dry.','The rain makes the alleys look almost beautiful.','You hear that? City never really sleeps.','Stay off the corp transit. They scan everyone.','I am just trying to get home in one piece.','Fresh noodles at the corner stall. Best in the district.','No one owns the night shift. Not yet.','Careful out there, runner. The streets are twitchy.','I saw a drone over the market. Took the long way.','The neon is brighter when you stop running.']),legs,arms,phase:Math.random()*6.28,wait:Math.random()*3,tx:x,tz:z,speed:.7+Math.random()*.55};
+ const g=new T.Group(),h=.88+(i%6)*.035,w=.88+((i*3)%7)*.025;
+ g.position.set(x,0,z);g.scale.set(w,h,w);
+ const n={index:i,g,model:null,mixer:null,action:null,phase:Math.random()*6.28,wait:Math.random()*3,tx:x,tz:z,speed:.7+Math.random()*.55};
+ if(citizenTemplate)addCitizenModel(n);
+ else {
+  const fallback=new T.Group();fallback.userData.citizenFallback=true;
+  const cloth=nmat(CLOTHES[i%CLOTHES.length]),skin=nmat(SKIN[(i*3)%SKIN.length]),pants=nmat(CLOTHES[(i*5+4)%CLOTHES.length]);
+  nbox(fallback,new T.BoxGeometry(.52,.72,.34),cloth,0,1.08,0);
+  ncyl(fallback,.19,.2,.4,skin,0,1.65,0,10);
+  for(const side of [-1,1]){ncyl(fallback,.105,.12,.38,cloth,side*.34,1.13,0,8);ncyl(fallback,.075,.09,.38,skin,side*.34,.75,0,8);ncyl(fallback,.11,.13,.42,pants,side*.14,.38,0,8)}
+  const hair=nmat(HAIR[(i*7)%HAIR.length]);ncyl(fallback,.2,.21,.12,hair,0,1.88,0,9);
+  g.add(fallback);n.fallback=fallback;
+ }
+ S.add(g);
+ return Object.assign(n,{name:NAMES[i%NAMES.length],line:pick(['Keep your head down and your chrome dry.','The rain makes the alleys look almost beautiful.','You hear that? City never really sleeps.','Stay off the corp transit. They scan everyone.','I am just trying to get home in one piece.','Fresh noodles at the corner stall. Best in the district.','No one owns the night shift. Not yet.','Careful out there, runner. The streets are twitchy.','I saw a drone over the market. Took the long way.','The neon is brighter when you stop running.'])});
 }
 function populateCitizens(){N.forEach(n=>S.remove(n.g));N.length=0;for(let i=0;i<28;i++){for(let k=0;k<40;k++){const a=Math.random()*6.28,d=12+Math.random()*66,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;if(free(x,z)&&Math.hypot(x-P.x,z-P.z)>9){N.push(makeCitizen(i,x,z));break}}}N.forEach(n=>n.g.visible=mode==='roam')}
 function updateCitizens(dt){for(const n of N){if(!n.g.visible)continue;n.phase+=dt*(2.5+n.speed);n.wait-=dt;let dx=n.tx-n.g.position.x,dz=n.tz-n.g.position.z,d=Math.hypot(dx,dz);
  if(Math.hypot(n.g.position.x-P.x,n.g.position.z-P.z)>125){for(let k=0;k<30;k++){const a=Math.random()*6.28,r=18+Math.random()*58,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(free(x,z)){n.g.position.set(x,0,z);n.tx=x;n.tz=z;n.wait=.5;break}}}
  if(d<1.1||n.wait<=0){let found=false;for(let k=0;k<12;k++){const a=Math.random()*6.28,r=5+Math.random()*18,x=n.g.position.x+Math.cos(a)*r,z=n.g.position.z+Math.sin(a)*r;if(free(x,z)&&Math.hypot(x-P.x,z-P.z)>3){n.tx=x;n.tz=z;n.wait=3+Math.random()*7;found=true;break}}if(!found)n.wait=1;dx=n.tx-n.g.position.x;dz=n.tz-n.g.position.z;d=Math.hypot(dx,dz)}
  const walking=d>1.1&&n.wait>0;if(walking){const vx=dx/d*n.speed*dt,vz=dz/d*n.speed*dt;if(free(n.g.position.x+vx,n.g.position.z+vz)){n.g.position.x+=vx;n.g.position.z+=vz;n.g.rotation.y=Math.atan2(dx,dz)}else n.wait=0}
- const swing=walking?Math.sin(n.phase)*.42:Math.sin(n.phase*.45)*.035;n.legs[0].rotation.x=swing;n.legs[1].rotation.x=-swing;n.arms[0].rotation.x=-swing*.7;n.arms[1].rotation.x=swing*.7;n.g.position.y=walking?Math.max(0,Math.cos(n.phase*2))*.025:0;
+ if(n.mixer){if(n.action)n.action.setEffectiveTimeScale(walking?1:0);n.mixer.update(dt)}n.g.position.y=walking?Math.max(0,Math.cos(n.phase*2))*.025:0;
  }}
 function nearestCitizen(){let best=null,bd=4.2;for(const n of N){const d=Math.hypot(P.x-n.g.position.x,P.z-n.g.position.z);if(d<bd){bd=d;best=n}}return best}
 function res(p,r){for(const b of B){const cx=Math.max(b.x1,Math.min(p.x,b.x2)),cz=Math.max(b.z1,Math.min(p.z,b.z2)),dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;if(d2<r*r){if(d2>1e-6){const d=Math.sqrt(d2);p.x+=dx/d*(r-d);p.z+=dz/d*(r-d)}else p.x=b.x1-r}}}
