@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CHROME HALO</title>
+<meta name="claude:search" content="Chrome Halo is an original 3D cyberpunk game that runs in the browser on PC or phone. You roam a neon city, install cybernetic implants, hack enemies as a netrunner with files, talk to an AI voice in your head, and romance a bartender. It has a story mode and a free roam mode that save separately. It looks like a low-poly Cyberpunk 2077 style game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--c:#00f0ff;--m:#ff2a6d;--y:#fcee0a;box-sizing:border-box}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0a0010;color:#e8fbff;font:14px/1.35 system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 0 6px #000}
+#bars{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}
+.bar{width:150px;height:8px;background:#ffffff26;margin:4px 0}.bar i{display:block;height:100%}
+#hp{background:var(--m);width:100%}#ram{background:var(--c);width:100%}
+#obj{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:min(60vw,420px);text-align:center;color:var(--y);font-weight:600}
+#vex{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);width:min(80vw,460px);text-align:center;color:var(--c);opacity:0;transition:opacity .4s;background:#00101899;padding:6px 10px;border-left:3px solid var(--c)}
+#toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:22px;font-weight:700;color:var(--y);opacity:0;transition:opacity .4s}
+#pr{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-weight:600}
+#fl{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 70px);color:var(--c)}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--c);font-size:22px}
+#dmg{position:absolute;inset:0;background:radial-gradient(transparent 40%,#ff003c);opacity:0;transition:opacity .25s}
+#menuBtn{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);pointer-events:auto;background:#000a;color:#fff;border:1px solid var(--c);padding:8px 12px;font-size:16px}
+#dlg,#menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);background:#0b0018ee;border:1px solid var(--m);padding:18px;display:none;max-height:90%;overflow:auto;z-index:5}
+#menu{display:block;border-color:var(--c)}
+h3,h1{margin:0 0 8px;color:var(--m)}h1{color:var(--c);font-size:28px;letter-spacing:.04em}p{margin:6px 0 12px}
+button{display:block;width:100%;margin:6px 0;padding:11px;background:#1a0030;color:#fff;border:1px solid var(--c);font-size:15px}
+#touch{display:none}.touch #touch{display:block}
+#joy{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);width:120px;height:120px;border-radius:50%;border:2px solid #00f0ff88}
+#knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:#00f0ff99}
+#touch button{position:fixed;width:58px;height:58px;border-radius:50%;padding:0;font-size:11px;margin:0;background:#000a}
+#bf{right:20px;bottom:90px;width:84px!important;height:84px!important;border-color:var(--m)!important}
+#bh{right:116px;bottom:60px}#bt{right:116px;bottom:128px}#bb{right:20px;bottom:190px}#bj{right:184px;bottom:100px}#bu{right:184px;bottom:168px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="bars"><div class="bar"><i id="hp"></i></div><div class="bar"><i id="ram"></i></div><div id="cr"></div></div>
+<div id="obj"></div><div id="vex"></div><div id="fl"></div><div id="toast"></div><div id="pr"></div><div id="cross">+</div><div id="dmg"></div></div>
+<button id="menuBtn">☰</button>
+<div id="touch"><div id="joy"><div id="knob"></div></div><button id="bf">FIRE</button><button id="bh">HACK</button><button id="bt">FILE</button><button id="bb">BLADE</button><button id="bj">JUMP</button><button id="bu">USE</button></div>
+<div id="dlg"></div>
+<div id="menu"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THREE,pick=a=>a[Math.random()*a.length|0];
+const R=new T.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const S=new T.Scene();S.background=new T.Color(0x14001c);S.fog=new T.FogExp2(0x14001c,.013);
+const cam=new T.PerspectiveCamera(72,1,.1,400);S.add(cam);
+function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+S.add(new T.HemisphereLight(0x7a6cff,0x330033,1));const sun=new T.DirectionalLight(0xff66cc,.4);sun.position.set(-1,2,1);S.add(sun);
+const gr=new T.Mesh(new T.PlaneGeometry(900,900),new T.MeshStandardMaterial({color:0x888899,roughness:.3,metalness:.6,map:(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#0b0b14';g.fillRect(0,0,256,256);for(let i=0;i<500;i++){g.fillStyle='rgba(120,120,160,'+Math.random()*.12+')';g.fillRect(Math.random()*256,Math.random()*256,2,2)}g.fillStyle='#fcee0a';for(let k=0;k<8;k++){g.fillRect(126,k*32+4,4,16);g.fillRect(k*32+4,126,16,4)}g.fillStyle='#ffffff55';g.fillRect(8,0,3,256);g.fillRect(245,0,3,256);g.fillRect(0,8,256,3);g.fillRect(0,245,256,3);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(900/44,900/44);t.offset.set(.773,.773);return t})()}));gr.rotation.x=-Math.PI/2;S.add(gr);
+const rp=new Float32Array(1500);for(let i=0;i<1500;i+=3){rp[i]=Math.random()*80-40;rp[i+1]=Math.random()*40;rp[i+2]=Math.random()*80-40}const rnG=new T.BufferGeometry();rnG.setAttribute('position',new T.BufferAttribute(rp,3));const rain=new T.Points(rnG,new T.PointsMaterial({color:0x99bbff,size:.18,transparent:true,opacity:.6}));rain.frustumCulled=false;S.add(rain);
+const NEON=[0xff2a6d,0x00f0ff,0xfcee0a,0xb967ff];
+function wt(){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,128);for(let y=0;y<16;y++)for(let x=0;x<8;x++)if(Math.random()<.45){g.fillStyle=pick(['#ff2a6d','#00f0ff','#fcee0a','#b967ff','#ffffff']);g.fillRect(x*8+1,y*8+2,5,4)}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+const B=[],BM=[],texs=[0,1,2,3,4].map(wt);
+for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const w=16+Math.random()*12,d=16+Math.random()*12,h=22+Math.random()*(Math.abs(i)>2||Math.abs(j)>2?90:55),x=i*44,z=j*44;
+const t=texs[(i+j+8)%5].clone();t.needsUpdate=true;t.repeat.set(w/9,h/14);
+const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:0x1a1a2e,emissive:0xffffff,emissiveMap:t}));m.position.set(x,h/2,z);S.add(m);BM.push(m);B.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
+if(Math.random()<.6){const s=new T.Mesh(new T.PlaneGeometry(w*.6,3),new T.MeshBasicMaterial({color:pick(NEON)}));s.position.set(x,6+Math.random()*10,z+d/2+.1);S.add(s)}}
+const RIP={x:22,z:-22},MIRA={x:-22,z:22},BRD={x:66,z:22},TOW={x:-66,z:-66};
+function lab(t,x,z,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 34px sans-serif';g.fillStyle=col;g.textAlign='center';g.fillText(t,128,44);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,fog:false}));s.scale.set(10,2.5,1);s.position.set(x,9,z);s.renderOrder=5;S.add(s)}
+function mark(p,col,name){const m=new T.Mesh(new T.CylinderGeometry(.8,.8,50,8),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.3,fog:false}));m.position.set(p.x,25,p.z);S.add(m);const l=new T.PointLight(col,2,35);l.position.set(p.x,4,p.z);S.add(l);lab(name,p.x,p.z,'#'+col.toString(16).padStart(6,'0'))}
+mark(RIP,0x00f0ff,'RIPPERDOC');mark(MIRA,0xff2a6d,'HALO BAR');mark(BRD,0xfcee0a,'GIG BOARD');mark(TOW,0xb967ff,'DATA TOWER');
+const tw=new T.Mesh(new T.CylinderGeometry(4,5,130,10),new T.MeshLambertMaterial({color:0x220044,emissive:0x7a2cff}));tw.position.set(TOW.x,65,TOW.z);S.add(tw);B.push({x1:TOW.x-5,x2:TOW.x+5,z1:TOW.z-5,z2:TOW.z+5});
+const mg=new T.Group();const mb=new T.Mesh(new T.BoxGeometry(.8,1.4,.4),new T.MeshLambertMaterial({color:0xff2a6d,emissive:0x660022})),mh=new T.Mesh(new T.SphereGeometry(.28,8,8),new T.MeshBasicMaterial({color:0xffc8d8}));mb.position.y=1.1;mh.position.y=2.1;mg.add(mb,mh);mg.position.set(MIRA.x+2,0,MIRA.z+2);S.add(mg);
+// gun + implant arm
+const gun=new T.Mesh(new T.BoxGeometry(.08,.1,.45),new T.MeshLambertMaterial({color:0x444455}));gun.position.set(.28,-.25,-.55);cam.add(gun);
+const mz=new T.Mesh(new T.BoxGeometry(.1,.1,.1),new T.MeshBasicMaterial({color:0xfff000}));mz.position.set(.28,-.25,-.85);mz.visible=false;cam.add(mz);
+const bl=new T.Group();[-.38,-.3].forEach(x=>{const b=new T.Mesh(new T.BoxGeometry(.03,.03,.8),new T.MeshBasicMaterial({color:0x00f0ff}));b.position.set(x,-.25,-.8);bl.add(b)});cam.add(bl);
+// state
+let mode='story',P,E=[],N=[],FX=[],K=0,HK=0,hold=0,paused=true,sp=3,idle=20,cdF=0,cdB=0,cdH=0,sel=0,firing=false,vt,tt,ctl='ontouchstart' in window?'touch':'pc';
+const keys={},rc=new T.Raycaster();rc.far=100;
+const def=m=>({x:22,z:22,yaw:Math.PI,hp:100,cr:m=='story'?200:150,imp:{},aff:0,ch:m=='story'?0:99,gig:null});
+const dist=p=>Math.hypot(P.x-p.x,P.z-p.z);
+function vex(t){const v=$('vex');v.textContent='VEX ▸ '+t;v.style.opacity=1;clearTimeout(vt);vt=setTimeout(()=>v.style.opacity=0,6000)}
+function toast(t){const v=$('toast');v.textContent=t;v.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>v.style.opacity=0,2500)}
+function dlg(t,x,o){paused=true;document.exitPointerLock&&document.exitPointerLock();const d=$('dlg');d.innerHTML='<h3>'+t+'</h3><p>'+x+'</p>';(o||[['OK']]).forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{d.style.display='none';paused=false;f&&f()};d.appendChild(b)});d.style.display='block'}
+function save(){try{localStorage.setItem('chalo_'+mode,JSON.stringify(P))}catch(e){}}
+function clearE(){E.forEach(e=>S.remove(e.g));E.length=0}
+function applyImp(){bl.visible=!!P.imp.blade;E.forEach(e=>e.mk.visible=!!P.imp.scan)}
+function free(x,z){return !B.some(b=>x>b.x1-2&&x<b.x2+2&&z>b.z1-2&&z<b.z2+2)}
+function spawnE(x,z,boss){const g=new T.Group(),m=new T.MeshLambertMaterial({color:boss?0xff9900:0x330011,emissive:boss?0x663300:0x550011});
+const b=new T.Mesh(new T.BoxGeometry(.9,1.2,.5),m),l=new T.Mesh(new T.BoxGeometry(.6,.6,.4),m),h=new T.Mesh(new T.SphereGeometry(.28,8,8),new T.MeshBasicMaterial({color:0xff2a6d}));
+b.position.y=1.1;l.position.y=.3;h.position.y=1.95;h.userData.h=1;
+const mk=new T.Mesh(new T.SphereGeometry(.22,6,6),new T.MeshBasicMaterial({color:0xff0000,depthTest:false,fog:false}));mk.position.y=2.7;mk.renderOrder=9;mk.visible=!!P.imp.scan;
+g.add(b,h,l,mk);if(boss)g.scale.setScalar(1.8);g.position.set(x,0,z);S.add(g);
+const e={g,hp:boss?500:60,boss,cd:1+Math.random(),burn:0,stun:0,mk};[b,h,l].forEach(o=>o.userData.e=e);E.push(e)}
+function spawnN(n,cx,cz,r){for(let i=0;i<n;i++)for(let k=0;k<20;k++){const a=Math.random()*6.28,d=r*(.6+Math.random()*.4),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(free(x,z)){spawnE(x,z);break}}}
+// Roaming citizens are separate from combat encounters: each gets a small, bespoke low-poly rig.
+const NAMES=['Ari','Juno','Sol','Mako','Inez','Kade','Rin','Lux','Niko','Vale','Tavi','Sable','Mina','Oren','Zed','Aya','Kit','Noor','Cato','Yuki','Bex','Rafi','Lio','Vera','Ash','Dara','Ren','Miri','Eli','Nova'];
+const SKIN=[0xf1c6a5,0xc98e69,0x8e5c46,0xe2ad83,0x684332,0xf4d5b8,0xa96d50,0xd59b78,0x75503d,0xe9b99a];
+const HAIR=[0x101018,0x33231e,0x8a4c26,0xe3c178,0xc72d52,0x4ab6c5,0x6256a8,0xe6e1d4,0x243b2c,0x7d263a];
+const CLOTHES=[0x141923,0x273b4d,0x45223e,0x31412e,0x6d2830,0x5c5130,0x252238,0x394550,0x593b2b,0x202c2b,0x784c78,0x243448,0x55545d,0x382a21];
+const ACCENT=[0x00f0ff,0xff2a6d,0xfcee0a,0xb967ff,0x67ffb5,0xff8a35];
+const nmat=(c,rough=.72,metal=0)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+function nbox(g,geo,mat,x,y,z){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);return o}
+function ncyl(g,r1,r2,h,mat,x,y,z,sides=7){return nbox(g,new T.CylinderGeometry(r1,r2,h,sides),mat,x,y,z)}
+function makeCitizen(i,x,z){
+ const g=new T.Group(),skin=nmat(pick(SKIN)),hair=nmat(pick(HAIR)),cloth=nmat(pick(CLOTHES)),pants=nmat(pick(CLOTHES)),shoe=nmat([0x101116,0x20242b,0x40362f,0xddd8cd]),accent=nmat(pick(ACCENT),.35,.35),eye=nmat(0x15151b,.3),style=Math.random()*5|0;
+ const h=.91+Math.random()*.22,wide=.88+Math.random()*.24,top=new T.Group();top.scale.set(wide,h,wide);g.add(top);
+ nbox(top,new T.BoxGeometry(.52,.67,.32),cloth,0,1.05,0);
+ nbox(top,new T.BoxGeometry(.4,.25,.3),pants,0,.59,0);
+ ncyl(top,.12,.13,.13,skin,0,1.44,0,7);
+ const head=new T.Group();head.position.y=1.68;top.add(head);
+ const headGeo=new T.SphereGeometry(.235,9,7);headGeo.scale(1,.98,.92);nbox(head,headGeo,skin,0,0,0);
+ nbox(head,new T.BoxGeometry(.055,.08,.04),skin,0,-.12,.18);
+ nbox(head,new T.BoxGeometry(.045,.035,.025),eye,-.085,.025,.207);nbox(head,new T.BoxGeometry(.045,.035,.025),eye,.085,.025,.207);
+ nbox(head,new T.BoxGeometry(.15,.025,.018),hair,0,-.075,.207);
+ if(style===0){const cap=new T.Mesh(new T.SphereGeometry(.245,8,5,0,Math.PI*2,0,Math.PI*.56),hair);cap.position.y=.045;head.add(cap)}
+ else if(style===1){ncyl(head,.24,.22,.11,hair,0,.16,0,8);for(let q=-1;q<=1;q++)ncyl(head,.035,.08,.3,hair,q*.14,.25,-.02,6)}
+ else if(style===2){nbox(head,new T.BoxGeometry(.48,.16,.3),hair,0,.11,-.03);ncyl(head,.13,.15,.38,hair,.18,-.07,0,7)}
+ else if(style===3){const hood=nbox(head,new T.BoxGeometry(.5,.4,.42),cloth,0,.13,-.04);hood.position.y=.12}
+ else {ncyl(head,.27,.25,.09,hair,0,.18,0,8);nbox(head,new T.BoxGeometry(.53,.04,.48),accent,0,.19,0)}
+ const legs=[];for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.14,.56,0);top.add(leg);legs.push(leg);ncyl(leg,.105,.13,.38,pants,0,-.19,0,7);ncyl(leg,.085,.105,.35,pants,0,-.53,0,7);nbox(leg,new T.BoxGeometry(.17,.13,.29),shoe,0,-.73,.055)}
+ const arms=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*.32,1.32,0);top.add(arm);arms.push(arm);ncyl(arm,.09,.115,.38,cloth,0,-.18,0,7);ncyl(arm,.07,.09,.34,skin,0,-.51,0,7);nbox(arm,new T.BoxGeometry(.12,.13,.12),skin,0,-.73,.015)}
+ // Deliberately varied streetwear details make silhouettes readable even at a distance.
+ if(i%4===0){nbox(top,new T.BoxGeometry(.16,.38,.35),nmat(pick(CLOTHES)),.3,.91,-.17);nbox(top,new T.BoxGeometry(.035,.55,.025),accent,-.12,1.06,.168)}
+ else if(i%4===1){nbox(top,new T.BoxGeometry(.45,.11,.34),accent,0,1.36,.015);nbox(top,new T.BoxGeometry(.08,.38,.025),accent,.2,1.02,.17)}
+ else if(i%4===2){nbox(top,new T.BoxGeometry(.07,.55,.026),accent,.12,1.04,.17);nbox(top,new T.BoxGeometry(.25,.06,.025),accent,0,.79,.17)}
+ else {ncyl(top,.04,.04,.46,accent,.22,1.05,.03,6);nbox(top,new T.BoxGeometry(.15,.12,.035),accent,-.15,.88,.18)}
+ if(i%5===0){const visor=nbox(head,new T.BoxGeometry(.39,.075,.045),accent,0,.025,.214);visor.material=accent}
+ if(i%6===0){nbox(top,new T.BoxGeometry(.52,.08,.32),nmat(0x161921),0,1.48,0);nbox(top,new T.BoxGeometry(.34,.18,.28),hair,0,1.57,-.02)}
+ g.position.set(x,0,z);S.add(g);
+ return {g,name:NAMES[i%NAMES.length],line:pick(['Keep your head down and your chrome dry.','The rain makes the alleys look almost beautiful.','You hear that? City never really sleeps.','Stay off the corp transit. They scan everyone.','I am just trying to get home in one piece.','Fresh noodles at the corner stall. Best in the district.','No one owns the night shift. Not yet.','Careful out there, runner. The streets are twitchy.','I saw a drone over the market. Took the long way.','The neon is brighter when you stop running.']),legs,arms,phase:Math.random()*6.28,wait:Math.random()*3,tx:x,tz:z,speed:.7+Math.random()*.55};
+}
+function populateCitizens(){N.forEach(n=>S.remove(n.g));N.length=0;for(let i=0;i<28;i++){for(let k=0;k<40;k++){const a=Math.random()*6.28,d=12+Math.random()*66,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;if(free(x,z)&&Math.hypot(x-P.x,z-P.z)>9){N.push(makeCitizen(i,x,z));break}}}N.forEach(n=>n.g.visible=mode==='roam')}
+function updateCitizens(dt){for(const n of N){if(!n.g.visible)continue;n.phase+=dt*(2.5+n.speed);n.wait-=dt;let dx=n.tx-n.g.position.x,dz=n.tz-n.g.position.z,d=Math.hypot(dx,dz);
+ if(Math.hypot(n.g.position.x-P.x,n.g.position.z-P.z)>125){for(let k=0;k<30;k++){const a=Math.random()*6.28,r=18+Math.random()*58,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(free(x,z)){n.g.position.set(x,0,z);n.tx=x;n.tz=z;n.wait=.5;break}}}
+ if(d<1.1||n.wait<=0){let found=false;for(let k=0;k<12;k++){const a=Math.random()*6.28,r=5+Math.random()*18,x=n.g.position.x+Math.cos(a)*r,z=n.g.position.z+Math.sin(a)*r;if(free(x,z)&&Math.hypot(x-P.x,z-P.z)>3){n.tx=x;n.tz=z;n.wait=3+Math.random()*7;found=true;break}}if(!found)n.wait=1;dx=n.tx-n.g.position.x;dz=n.tz-n.g.position.z;d=Math.hypot(dx,dz)}
+ const walking=d>1.1&&n.wait>0;if(walking){const vx=dx/d*n.speed*dt,vz=dz/d*n.speed*dt;if(free(n.g.position.x+vx,n.g.position.z+vz)){n.g.position.x+=vx;n.g.position.z+=vz;n.g.rotation.y=Math.atan2(dx,dz)}else n.wait=0}
+ const swing=walking?Math.sin(n.phase)*.42:Math.sin(n.phase*.45)*.035;n.legs[0].rotation.x=swing;n.legs[1].rotation.x=-swing;n.arms[0].rotation.x=-swing*.7;n.arms[1].rotation.x=swing*.7;n.g.position.y=walking?Math.max(0,Math.cos(n.phase*2))*.025:0;
+ }}
+function nearestCitizen(){let best=null,bd=4.2;for(const n of N){const d=Math.hypot(P.x-n.g.position.x,P.z-n.g.position.z);if(d<bd){bd=d;best=n}}return best}
+function res(p,r){for(const b of B){const cx=Math.max(b.x1,Math.min(p.x,b.x2)),cz=Math.max(b.z1,Math.min(p.z,b.z2)),dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;if(d2<r*r){if(d2>1e-6){const d=Math.sqrt(d2);p.x+=dx/d*(r-d);p.z+=dz/d*(r-d)}else p.x=b.x1-r}}}
+const KL=['Tango down. Nice chrome work.','One less Jackal.','Their pockets are lighter, yours heavier.','Keep moving, runner.'];
+function endGig(){const g=P.gig;P.cr+=g.r;if(g.m)P.aff=Math.min(6,P.aff+1);toast('GIG DONE +'+g.r+'¢');vex(g.m?'Mira is going to like that.':'Eddies in the bank.');P.gig=null}
+function hurtE(e,d,by){if(e.dead)return;e.hp-=d;if(e.hp>0)return;e.dead=1;S.remove(e.g);E.splice(E.indexOf(e),1);P.cr+=e.boss?300:25;K++;if(by=='hack')HK++;
+if(P.gig&&P.gig.t!='courier'){P.gig.n++;if(P.gig.n>=P.gig.g)endGig()}if(Math.random()<.3)vex(pick(KL))}
+function hurtP(d){P.hp-=d;$('dmg').style.opacity=1;setTimeout(()=>$('dmg').style.opacity=0,150);
+if(P.hp<=0){P.hp=100;P.x=22;P.z=22;P.cr=Math.floor(P.cr*.8);clearE();if(mode=='story'&&CH[P.ch])CH[P.ch].i();toast('FLATLINED — REBOOTED');vex('I got you back. Barely. Be careful.')}else if(P.hp<30&&Math.random()<.02)vex('Health critical! Break line of sight!')}
+function fire(){cdF=.22;mz.visible=true;setTimeout(()=>mz.visible=false,50);const d=new T.Vector3();cam.getWorldDirection(d);rc.set(cam.position,d);
+const hit=rc.intersectObjects(BM.concat(E.flatMap(e=>e.g.children.filter(c=>c!==e.mk))),false)[0];if(hit&&hit.object.userData.e)hurtE(hit.object.userData.e,hit.object.userData.h?60:22,'gun')}
+function blade(){if(cdB>0)return;if(!P.imp.blade)return vex('No arm implant yet. Visit the Ripperdoc.');cdB=.5;bl.position.z=-.4;setTimeout(()=>bl.position.z=0,150);
+const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);[...E].forEach(e=>{const dx=e.g.position.x-P.x,dz=e.g.position.z-P.z,d=Math.hypot(dx,dz);if(d<4.5&&(dx*fx+dz*fz)/d>.3)hurtE(e,55,'blade')})}
+const FL=[{n:'virus.exe',c:3},{n:'freeze.sys',c:4},{n:'overload.bat',c:6}];
+function beam(a,b){const m=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:0x00f0ff}));S.add(m);FX.push({m,t:.35})}
+function hack(){if(cdH>0)return;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rg=P.imp.scan?55:35;let best=null,bd=1e9;
+E.forEach(e=>{const dx=e.g.position.x-P.x,dz=e.g.position.z-P.z,d=Math.hypot(dx,dz);if(d<rg&&(dx*fx+dz*fz)/d>.8&&d<bd){bd=d;best=e}});
+if(!best)return toast('NO TARGET IN SIGHT');const f=FL[sel];if(P.ram<f.c)return vex('RAM too low for '+f.n+'. It recharges.');
+P.ram-=f.c;cdH=.5;beam(new T.Vector3(P.x+fx*.6,1.3+P.y,P.z+fz*.6),new T.Vector3(best.g.position.x,1.6,best.g.position.z));toast('UPLOADING '+f.n);
+if(sel==0)best.burn=5;else if(sel==1)best.stun=5;else{hurtE(best,110,'hack');[...E].forEach(e=>{if(e!==best&&Math.hypot(e.g.position.x-best.g.position.x,e.g.position.z-best.g.position.z)<5)hurtE(e,50,'hack')})}}
+// interactions
+function shop(){const o=[];[['blade','Mantis Blades',150],['legs','Kinetic Legs',120],['scan','Optic Scanner',80]].forEach(([k,n,c])=>{if(!P.imp[k])o.push([n+' · '+c+'¢',()=>{if(P.cr<c)return vex('Not enough eddies.');P.cr-=c;P.imp[k]=1;applyImp();vex(n+' installed. You feel faster, sharper.')}])});o.push(['Patch up (20¢)',()=>{if(P.cr>=20){P.cr-=20;P.hp=100}}],['Leave']);dlg('Doc Saito','Chrome for flesh. What will it be?',o)}
+function startGig(t){if(P.gig)return vex('Finish your current gig first.');
+P.gig=t=='bounty'?{t,n:0,g:5,l:'Kill 5 gangers',r:200}:t=='mira'?{t,n:0,g:4,l:'Clear 4 thugs hassling Mira',r:100,m:1}:{t,n:0,g:1,l:'Run to the Data Tower',r:150};if(t!='courier')spawnN(P.gig.g,P.x,P.z,35)}
+function board(){dlg('Gig Board','Take any job. Your choice.',[['Bounty: 5 gangers · 200¢',()=>startGig('bounty')],['Courier: Data Tower · 150¢',()=>startGig('courier')],['Leave']])}
+function mira(){const a=P.aff,L=['Name\'s Mira. This bar is mine. You look like trouble.','Back again, runner? Careful, your AI might get jealous.','I saved you a seat. Don\'t make it weird.','Stay alive for me, okay? I mean it.','I think I\'m in real trouble. I like you.','Best nights I\'ve had in this city.'];
+const o=[['Buy her a drink (30¢)',()=>{if(P.cr<30)return vex('You\'re broke. Smooth.');P.cr-=30;P.aff=Math.min(6,a+1);vex('She smiled. Affection up.')}],['Flirt',()=>{if(Math.random()<.6){P.aff=Math.min(6,a+1);vex('That actually worked.')}else vex('She rolled her eyes. Ouch.')}],['Ask for a favor',()=>startGig('mira')]];
+if(a>=4)o.unshift(['Rooftop date',()=>{P.hp=100;P.aff=6;dlg('Rooftop','Neon bleeds pink across the skyline. She leans on your shoulder; for once nothing is trying to kill you. HP restored.')}]);
+o.push(['Leave']);dlg('Mira '+'♥'.repeat(a)+'♡'.repeat(6-a),L[a],o)}
+const IT=[[RIP,'Ripperdoc',shop],[MIRA,'Mira',mira],[BRD,'Gig Board',board]];
+function talk(n){dlg(n.name+' · NIGHT SHIFT',n.line,[['Ask what is happening',()=>vex(pick(['Just another night in Chrome Halo. Watch the alleys.','Corpo patrol changed routes near the tower.','Best place to cool off? Halo Bar, no contest.','Keep your optics clean. Rain gets into everything.','The gig board pays better than honest work.']))],['Say goodbye',()=>{}]])}
+function act(){if(paused)return;const i=IT.find(i=>dist(i[0])<7);if(i)i[2]();else if(mode==='roam'){const n=nearestCitizen();if(n)talk(n)}}
+// story
+const CH=[
+{o:'Follow the cyan beacon to Doc Saito, the Ripperdoc',i(){vex('Wake up, runner. I\'m Vex. I live in your head now. Follow the cyan beacon.')},ok:()=>dist(RIP)<7,d(){P.imp.blade=1;applyImp();dlg('Doc Saito','Hold still, choomba. Mantis Blades, on the house.',[['Install',()=>vex('Blades online. Press F or BLADE to slice.')]])}},
+{o:'Eliminate 3 Jackals (click/FIRE to shoot, F to slice)',i(){K=0;spawnN(3,P.x,P.z,30);vex('Jackals. Gang trash. Shoot or slice them.')},ok:()=>K>=3,d(){vex('Clean. Now learn the real weapon: your deck.')}},
+{o:'Netrunner: hack 2 Jackals with files (Q send, 1-3 choose)',i(){K=HK=0;spawnN(4,P.x,P.z,30);vex('Aim at one and send virus.exe. RAM is limited. It recharges.')},ok:()=>HK>=2,d(){vex('Beautiful. Their own chrome fried them.')}},
+{o:'Reach the Data Tower (the purple spire)',i(){vex('The Warden Corp hides the key to my memory in that tower.')},ok:()=>dist(TOW)<14,d(){}},
+{o:'Clear the tower guards',i(){K=0;spawnN(6,TOW.x,TOW.z,20);vex('Six guards. Mix guns, blades and files.')},ok:()=>K>=6,d(){}},
+{o:'Hold USE (E) at the tower to upload the memory key',i(){vex('Stand near the tower and hold E. Five seconds.')},ok:()=>hold>=5,d(){vex('Uploaded... something is waking up. Company!')}},
+{o:'Defeat the Chrome Warden',i(){K=0;spawnE(TOW.x+12,TOW.z+4,1)},ok:()=>K>=1,d(){}},
+{o:'',i(){dlg('Vex','The memory key is mine again. I was your guardian chip all along. Your call, runner.',[['Keep Vex in my head',()=>{P.ch=99;P.cr+=500;vex('Then let\'s burn this city down together.');save()}],['Let Vex go',()=>{P.ch=99;P.cr+=500;vex('Goodbye... just kidding. I\'m not leaving. Ever.');save()}]])},ok:()=>false,d(){}}];
+function story(){const c=CH[P.ch];if(P.ch>=8||!c)return;if(P.ch==5&&dist(TOW)<12&&keys.e)hold+=.016;else if(P.ch==5)hold=0;
+if(c.ok()){P.ch++;hold=0;c.d();CH[P.ch]&&CH[P.ch].i();save()}}
+function load(m){mode=m;try{P=JSON.parse(localStorage.getItem('chalo_'+m))}catch(e){P=null}P=Object.assign(def(m),P||{});P.y=0;P.vy=0;P.ram=10;P.pitch=0;clearE();K=HK=0;hold=0;applyImp();
+populateCitizens();if(m=='story'&&CH[P.ch])CH[P.ch].i();else vex('Roam mode. Take gigs, chase Mira at Halo Bar, install chrome. The city is full of people with places to be.')}
+function setCtl(c){ctl=c;document.body.classList.toggle('touch',c=='touch')}
+function menu(){paused=true;document.exitPointerLock&&document.exitPointerLock();const m=$('menu');m.style.display='block';
+const has=k=>{try{return localStorage.getItem('chalo_'+k)}catch(e){}};
+m.innerHTML='<h1>CHROME HALO</h1><p>A neon city, chrome in your body, and an AI in your head. Each mode keeps its own save, so you can switch anytime and continue where you left off.</p>';
+[['story','Story Mode'],['roam','Roam Mode']].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n+(has(k)?' (continue)':' (new)');b.onclick=()=>{if(P)save();load(k);m.style.display='none';paused=false};m.appendChild(b)});
+const c=document.createElement('button');c.textContent='Controls: '+(ctl=='touch'?'Mobile (switch to PC)':'PC (switch to Mobile)');c.onclick=()=>{setCtl(ctl=='touch'?'pc':'touch');menu()};m.appendChild(c);
+const r=document.createElement('button');r.textContent='Reset current mode';r.onclick=()=>{if(P){try{localStorage.removeItem('chalo_'+mode)}catch(e){}load(mode)}menu()};if(P)m.appendChild(r);
+if(P){const b=document.createElement('button');b.textContent='Resume';b.onclick=()=>{m.style.display='none';paused=false};m.appendChild(b)}
+const h=document.createElement('p');h.style.fontSize='12px';h.style.opacity=.8;h.textContent='PC: WASD move, mouse look (click game), click shoot, Q hack, 1-3 file, F blade, E use, Space jump, Shift sprint, M menu.';m.appendChild(h)}
+// input
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(paused)return;if(k==' ')e.preventDefault();if(k=='q')hack();if(k=='f')blade();if(k=='e')act();if('123'.includes(k))sel=+k-1;if(k=='m')menu()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+$('c').addEventListener('click',()=>{if(ctl=='pc'&&!paused)$('c').requestPointerLock()});
+addEventListener('mousemove',e=>{if(document.pointerLockElement&&!paused){P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-e.movementY*.0025))}});
+addEventListener('mousedown',e=>{if(document.pointerLockElement)firing=true});addEventListener('mouseup',()=>{if(ctl=='pc')firing=false});
+const bind=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(!paused)on()});if(off)['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,off))};
+bind('bf',()=>firing=true,()=>firing=false);bind('bh',hack);bind('bt',()=>sel=(sel+1)%3);bind('bb',blade);bind('bj',()=>keys[' ']=1,()=>keys[' ']=0);bind('bu',()=>{keys.e=1;act()},()=>keys.e=0);
+$('menuBtn').onclick=menu;
+let lookId=null,lx,ly,joyId=null,jx=0,jy=0;
+addEventListener('touchstart',e=>{if(ctl!='touch')return;for(const t of e.changedTouches){const g=t.target;if(g.closest('#joy')){joyId=t.identifier;tm(t)}else if(!g.closest('button')&&!g.closest('#dlg')&&!g.closest('#menu')&&lookId===null&&t.clientX>innerWidth*.35){lookId=t.identifier;lx=t.clientX;ly=t.clientY}}},{passive:false});
+function tm(t){const r=$('joy').getBoundingClientRect();let x=(t.clientX-r.left-60)/50,y=(t.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}jx=x;jy=y;$('knob').style.transform='translate('+x*40+'px,'+y*40+'px)'}
+addEventListener('touchmove',e=>{if(paused)return;for(const t of e.changedTouches){if(t.identifier==joyId)tm(t);else if(t.identifier==lookId){P.yaw-=(t.clientX-lx)*.006;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-ly)*.006));lx=t.clientX;ly=t.clientY}}},{passive:false});
+const te=e=>{for(const t of e.changedTouches){if(t.identifier==joyId){joyId=null;jx=jy=0;$('knob').style.transform=''}if(t.identifier==lookId)lookId=null}};addEventListener('touchend',te);addEventListener('touchcancel',te);
+// loop
+function upd(dt){
+let f=(keys.w?1:0)-(keys.s?1:0)-jy,r=(keys.d?1:0)-(keys.a?1:0)+jx;const l=Math.hypot(f,r);if(l>1){f/=l;r/=l}
+const spd=(P.imp.legs?12:8)*(keys.shift?1.5:1),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+P.x+=(-sy*f+cy*r)*spd*dt;P.z+=(-cy*f-sy*r)*spd*dt;res(P,1);
+P.vy-=26*dt;P.y+=P.vy*dt;if(P.y<0){P.y=0;P.vy=0}if(keys[' ']&&P.y==0)P.vy=P.imp.legs?15:9;
+cam.position.set(P.x,1.7+P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
+for(let i=1;i<1500;i+=3){rp[i]-=40*dt;if(rp[i]<0)rp[i]=40}rnG.attributes.position.needsUpdate=true;rain.position.set(P.x,0,P.z);P.ram=Math.min(10,P.ram+.5*dt);cdF-=dt;cdB-=dt;cdH-=dt;if(firing&&cdF<=0)fire();
+for(const e of [...E]){if(e.dead)continue;if(e.stun>0){e.stun-=dt;continue}if(e.burn>0){e.burn-=dt;hurtE(e,14*dt,'hack');if(e.dead)continue}
+const dx=P.x-e.g.position.x,dz=P.z-e.g.position.z,d=Math.hypot(dx,dz);e.g.rotation.y=Math.atan2(dx,dz);
+if(d<70){if(d>(e.boss?14:10)){const s=(e.boss?3:3.8)*dt;e.g.position.x+=dx/d*s;e.g.position.z+=dz/d*s;res(e.g.position,1)}else{e.cd-=dt;if(e.cd<=0){e.cd=1.1+Math.random()*.6;if(Math.random()<.55)hurtP(e.boss?14:7)}}}}
+FX.forEach(x=>{x.t-=dt;if(x.t<=0){S.remove(x.m);x.dead=1}});FX=FX.filter(x=>!x.dead);
+sp-=dt;if(mode=='roam'&&sp<=0){sp=7;if(E.length<7)spawnN(1,P.x,P.z,60)}
+idle-=dt;if(idle<=0){idle=30;if(mode=='roam')vex(pick(['Bored? Halo Bar has a certain bartender asking about you.','Gig Board has fresh bounties.','Scanner implant lets you see enemies through walls.','Your heartbeat is up. Mira?']))}
+if(mode=='story')story();else updateCitizens(dt);if(P.gig&&P.gig.t=='courier'&&dist(TOW)<12)endGig();
+if(Math.floor(performance.now()/5000)!=Math.floor((performance.now()-dt*1000)/5000))save()}
+function hud(){$('hp').style.width=P.hp+'%';$('ram').style.width=P.ram*10+'%';$('cr').textContent=P.cr+' ¢';
+let o=mode=='story'?(CH[P.ch]?CH[P.ch].o:'Story complete. Free play here, or try Roam Mode.'):'Roam free. Gigs at the yellow Board, romance Mira at the pink Halo Bar, chrome at the cyan Ripperdoc.';
+if(P.gig)o+=' | Gig: '+P.gig.l+(P.gig.t!='courier'?' ('+P.gig.n+'/'+P.gig.g+')':'');$('obj').textContent=o;
+$('fl').textContent='FILE '+(sel+1)+': '+FL[sel].n+' ['+FL[sel].c+' RAM]'+(P.imp.legs?'  ·  LEGS':'')+(P.imp.blade?'  ·  BLADES':'')+(P.imp.scan?'  ·  SCAN':'');
+const i=IT.find(i=>dist(i[0])<7),citizen=mode==='roam'?nearestCitizen():null;$('pr').textContent=P.ch==5&&mode=='story'&&dist(TOW)<12?'Hold E: uploading '+Math.min(5,hold).toFixed(1)+'/5s':i?'Press E / USE: '+i[1]:citizen?'Press E / USE: Talk to '+citizen.name:''}
+let last=performance.now();
+function tick(n){requestAnimationFrame(tick);const dt=Math.min(.05,(n-last)/1000);last=n;if(P&&!paused){upd(dt);hud()}R.render(S,cam)}
+setCtl(ctl);menu();requestAnimationFrame(tick);
+</script></body></html>
