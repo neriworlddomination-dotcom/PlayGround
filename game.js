@@ -26,14 +26,83 @@ for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){
 }
 // Street fixtures and pools of neon.
 for(let i=0;i<34;i++){let x=(seed(i,12)-.5)*100,z=(seed(i,19)-.5)*100;if(Math.abs(x%20)<5||Math.abs(z%20)<5)continue;let lamp=box(x,2.5,z,.12,5,.12,mat(0x65727c));let orb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),seed(i,3)>.5?glowC:glowP);orb.position.set(x,5,z);scene.add(orb);}
-// Player avatar, with a bright shoulder marker.
-const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,4,8),mat(0x243b51,0x174d59,.3));body.position.y=1.04;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xb9cbd0));head.position.y=1.95;player.add(head);const coat=new THREE.Mesh(new THREE.BoxGeometry(.8,.22,.52),mat(0x44e5d2,0x27a99e,.65));coat.position.set(0,1.55,0);player.add(coat);
+// Stylized anime-inspired humans: expressive faces, layered clothes, and distinct silhouettes.
+function makeHumanLook(o={}){
+ const g=new THREE.Group(), ghost=!!o.ghost;
+ const material=(color,emissive=0x000000,em=0)=>new THREE.MeshStandardMaterial({color,roughness:.72,metalness:.08,emissive,emissiveIntensity:em,transparent:ghost,opacity:ghost?.48:1,depthWrite:!ghost});
+ const skin=material(o.skin||0xd8ad91,ghost?0x36ddeb:0x000000,ghost?1.2:0),hair=material(o.hair||0x17202b,ghost?0x39e9ff:0x000000,ghost?1.3:0),cloth=material(o.cloth||0x243b51,ghost?0x29b9c9:0x000000,ghost?.55:0),trim=material(o.trim||0x52e6d4,ghost?0x48f5ff:0x000000,ghost?1.6:.4),darkCloth=material(o.dark||0x111827,ghost?0x168998:0x000000,ghost?.5:0),white=material(0xf5f2e9),iris=material(o.eyes||0x48d9df,ghost?0x4fffff:0x000000,ghost?2:.4),black=material(0x17202b),lip=material(ghost?0x8cffff:0x9d5962,ghost?0x39e9ff:0x000000,ghost?1:.1),shine=new THREE.MeshBasicMaterial({color:0xffffff});
+ const add=(geo,matr,x,y,z,sx=1,sy=1,sz=1,rz=0)=>{const m=new THREE.Mesh(geo,matr);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ const sphere=(m,x,y,z,sx,sy,sz)=>add(new THREE.SphereGeometry(1,16,12),m,x,y,z,sx,sy,sz);
+ const capsule=(m,x,y,z,r,len,rz=0)=>add(new THREE.CapsuleGeometry(r,len,4,8),m,x,y,z,1,1,1,rz);
+ // Boots, tapered legs, and a tailored jacket give the body a clear human silhouette.
+ sphere(darkCloth,-.15,.13,-.055,.16,.13,.27);sphere(darkCloth,.15,.13,-.055,.16,.13,.27);
+ capsule(darkCloth,-.15,.49,0,.115,.45);capsule(darkCloth,.15,.49,0,.115,.45);
+ add(new THREE.CylinderGeometry(.28,.34,.66,10),cloth,0,1.16,0);
+ sphere(trim,0,1.51,0,.34,.12,.25);
+ add(new THREE.CylinderGeometry(.075,.085,.17,10),skin,0,1.56,0);
+ sphere(skin,0,1.84,0,.295,.355,.27);
+ // Large layered eyes and tiny highlights are deliberately readable at gameplay distance.
+ for(const side of [-1,1]){
+  sphere(white,side*.105,1.875,-.226,.078,.09,.038);
+  sphere(iris,side*.105,1.87,-.258,.048,.061,.024);
+  sphere(black,side*.105,1.869,-.278,.024,.038,.014);
+  sphere(shine,side*.09,1.898,-.292,.012,.016,.008);
+  sphere(skin,side*.3,1.83,0,.055,.075,.05);
+ }
+ // Small nose and mouth keep the face legible without overloading the stylized look.
+ sphere(skin,0,1.81,-.278,.036,.048,.045);
+ add(new THREE.BoxGeometry(.09,.018,.018),lip,0,1.735,-.282);
+ // Distinct hair caps and pointed fringe shapes create a graphic, anime-like profile.
+ sphere(hair,0,2.105,.015,.315,.19,.3);
+ const locks=o.hairStyle==='spiky'?5:o.hairStyle==='long'?4:3;
+ for(let i=0;i<locks;i++){
+  const x=(i-(locks-1)/2)*.105;
+  add(new THREE.ConeGeometry(.105,.29,7),hair,x,2.04,-.19,.82,1,1,Math.PI+(i-(locks-1)/2)*.12);
+ }
+ if(o.hairStyle==='long'){
+  sphere(hair,0,1.77,.205,.31,.43,.16);
+  capsule(hair,-.25,1.75,.12,.09,.42,-.08);capsule(hair,.25,1.75,.12,.09,.42,.08);
+ }else if(o.hairStyle==='bob'){
+  sphere(hair,0,1.88,.16,.34,.33,.2);
+  capsule(hair,-.28,1.77,.1,.09,.31,-.2);capsule(hair,.28,1.77,.1,.09,.31,.2);
+ }else if(o.hairStyle==='curls'){
+  for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(hair,Math.cos(a)*.25,2.08+Math.sin(a)*.08,Math.sin(a)*.17,.12,.14,.12)}
+ }
+ // Jacket lapels, cuffs, belt and small accessories add individual character detail.
+ add(new THREE.BoxGeometry(.13,.5,.055),trim,-.105,1.22,-.31,1,1,1,-.12);
+ add(new THREE.BoxGeometry(.13,.5,.055),trim,.105,1.22,-.31,1,1,1,.12);
+ sphere(trim,-.39,1.27,0,.13,.13,.13);sphere(trim,.39,1.27,0,.13,.13,.13);
+ capsule(cloth,-.43,1.12,0,.095,.34,-.16);capsule(cloth,.43,1.12,0,.095,.34,.16);
+ sphere(skin,-.46,.89,-.01,.105,.11,.105);sphere(skin,.46,.89,-.01,.105,.11,.105);
+ add(new THREE.BoxGeometry(.58,.09,.38),darkCloth,0,.79,0);
+ if(o.hairStyle==='long'){
+  add(new THREE.BoxGeometry(.38,.58,.055),cloth,-.25,1.03,.22,1,1,1,-.08);
+  sphere(trim,-.25,1.37,.19,.07,.07,.045); // signal-map satchel
+ }
+ if(o.hairStyle==='bob'){
+  add(new THREE.BoxGeometry(.58,.12,.08),darkCloth,0,.84,-.23);
+  sphere(trim,.27,1.01,-.27,.065,.09,.045); // mechanic's tool charm
+  // Goggles sit above Juno's eyes.
+  for(const side of [-1,1])add(new THREE.TorusGeometry(.075,.018,6,12),trim,side*.12,2.13,-.245);
+ }else if(o.hairStyle==='curls'){
+  add(new THREE.BoxGeometry(.4,.5,.055),darkCloth,0,1.04,-.31);
+  add(new THREE.BoxGeometry(.36,.44,.035),cloth,0,1.06,-.345); // cook's apron
+  add(new THREE.BoxGeometry(.56,.12,.1),trim,0,1.57,-.08); // warm scarf
+ }
+ if(o.hairStyle==='spiky'){
+  add(new THREE.BoxGeometry(.62,.42,.13),darkCloth,0,1.2,.22); // compact tech pack
+  add(new THREE.BoxGeometry(.045,.5,.04),trim,.31,1.17,.13);
+ }
+ g.userData={ghost};return g;
+}
+const player=makeHumanLook({skin:0xd9ae91,hair:0x152636,cloth:0x20354b,trim:0x42e5d2,dark:0x101a28,eyes:0x4bfff0,hairStyle:'spiky'});scene.add(player);
 const playerState={x:0,z:13,yaw:0, pitch:0,health:100,sync:68,mode:'main',camera:'third',device:'pc',paused:false,weapon:'Pulse sidearm',hasPossession:false,possessionUntil:0,shotCooldown:0};player.position.set(playerState.x,0,playerState.z);
-// Nyx: a spectral partner visible only to the protagonist.
-const nyx=new THREE.Group();scene.add(nyx);const ghostCore=new THREE.Mesh(new THREE.CapsuleGeometry(.37,.95,5,12),new THREE.MeshBasicMaterial({color:0x82ffff,transparent:true,opacity:.32}));ghostCore.position.y=1.25;nyx.add(ghostCore);const ghostHead=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),new THREE.MeshBasicMaterial({color:0xc2ffff,transparent:true,opacity:.76}));ghostHead.position.y=2.1;nyx.add(ghostHead);const ghostRing=new THREE.Mesh(new THREE.TorusGeometry(.65,.025,8,36),glowC);ghostRing.rotation.x=Math.PI/2;ghostRing.position.y=.65;nyx.add(ghostRing);
+// Nyx is a luminous, semi-transparent human presence visible only to the protagonist.
+const nyx=makeHumanLook({ghost:true,hairStyle:'long',hair:0x82ffff,cloth:0x54dce8,trim:0xc2ffff,eyes:0xffffff});scene.add(nyx);
+const ghostRing=new THREE.Mesh(new THREE.TorusGeometry(.65,.025,8,36),glowC);ghostRing.rotation.x=Math.PI/2;ghostRing.position.y=.65;nyx.add(ghostRing);
 // World characters and story relays.
-const npcDefs=[{id:'mira',name:'Mira Sol',role:'Signal cartographer',x:-9,z:5,color:0xffbd83,line:'The city keeps every song it ever swallowed. Want to hear yours?',rel:0,quest:'A Softer Frequency',weapon:'Glasswing bow'}, {id:'juno',name:'Juno Vale',role:'Radio mechanic',x:10,z:-7,color:0x8cafff,line:'I can fix almost anything. People are trickier. Stay a while?',rel:0,quest:'Borrowed Light',weapon:'Ember SMG'}, {id:'ren',name:'Ren Okafor',role:'Night-shift cook',x:5,z:14,color:0xe98bba,line:'Soup first. Existential dread after. House rule.',rel:0,quest:'Room for Two',weapon:'Quietus blade'}];
-function makeNpc(n){let g=new THREE.Group();g.position.set(n.x,0,n.z);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.75,4,8),mat(n.color,0x151c24,.13));torso.position.y=.95;torso.castShadow=true;g.add(torso);let h=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),mat(0xd0b7a5));h.position.y=1.73;g.add(h);let marker=new THREE.Mesh(new THREE.TorusGeometry(.55,.025,8,24),new THREE.MeshBasicMaterial({color:n.color}));marker.rotation.x=Math.PI/2;marker.position.y=.05;g.add(marker);scene.add(g);n.group=g;}
+const npcDefs=[{id:'mira',name:'Mira Sol',role:'Signal cartographer',x:-9,z:5,color:0xffbd83,skin:0xf0c6a5,hair:0x65303b,cloth:0xd4c5b0,trim:0xffbd83,eyes:0x67d9c9,hairStyle:'long',line:'The city keeps every song it ever swallowed. Want to hear yours?',rel:0,quest:'A Softer Frequency',weapon:'Glasswing bow'}, {id:'juno',name:'Juno Vale',role:'Radio mechanic',x:10,z:-7,color:0x8cafff,skin:0x9a6656,hair:0x263c82,cloth:0x344c79,trim:0x8cafff,eyes:0xffc267,hairStyle:'bob',line:'I can fix almost anything. People are trickier. Stay a while?',rel:0,quest:'Borrowed Light',weapon:'Ember SMG'}, {id:'ren',name:'Ren Okafor',role:'Night-shift cook',x:5,z:14,color:0xe98bba,skin:0xb97861,hair:0x211c28,cloth:0x523444,trim:0xe98bba,eyes:0x83dcae,hairStyle:'curls',line:'Soup first. Existential dread after. House rule.',rel:0,quest:'Room for Two',weapon:'Quietus blade'}];
+function makeNpc(n){const g=makeHumanLook(n);g.position.set(n.x,0,n.z);const marker=new THREE.Mesh(new THREE.TorusGeometry(.55,.025,8,24),new THREE.MeshBasicMaterial({color:n.color}));marker.rotation.x=Math.PI/2;marker.position.y=.05;g.add(marker);scene.add(g);n.group=g;}
 npcDefs.forEach(makeNpc);
 const relayDefs=[{x:-14,z:-12,name:'Transit relay'}, {x:15,z:10,name:'Floodgate relay'}, {x:-3,z:25,name:'Skyline relay'}];const relays=[];
 for(let i=0;i<relayDefs.length;i++){const r=relayDefs[i],g=new THREE.Group();g.position.set(r.x,0,r.z);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.08,9,28),new THREE.MeshBasicMaterial({color:0x79f5e1}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.34,.48,2.3,8),mat(0x283c4a,0x166a70,.5));pillar.position.y=1.1;g.add(pillar);const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.35),new THREE.MeshBasicMaterial({color:0x9afff0}));crystal.position.y=2.65;g.add(crystal);scene.add(g);relays.push({...r,group:g,index:i,active:false,crystal});}
@@ -42,7 +111,7 @@ const enemies=[];function spawnDrone(x,z){let g=new THREE.Group();let core=new T
 function nearest(){let result=null,dist=4.4;for(const r of relays){if(!r.active&&playerState.mode==='main'){let d=Math.hypot(playerState.x-r.x,playerState.z-r.z);if(d<dist){dist=d;result={type:'relay',ref:r,d}}}}for(const n of npcDefs){let d=Math.hypot(playerState.x-n.x,playerState.z-n.z);if(d<dist){dist=d;result={type:'npc',ref:n,d}}}return result}
 const keys={};let joy={x:0,y:0};let activeQuest='';let mainProgress=0;let relationships=Object.fromEntries(npcDefs.map(n=>[n.id,0]));let completed=new Set();let married='';let toastTimer;
 const questInfo={mira:{title:'A Softer Frequency',desc:'Help Mira tune into a memory the city tried to erase. Earn the Glasswing bow.',reward:'Glasswing bow'},juno:{title:'Borrowed Light',desc:'Get Juno’s rooftop radio back on the air. Earn the Ember SMG.',reward:'Ember SMG'},ren:{title:'Room for Two',desc:'Make a little room in your life for Ren. Find a place that can be home.',reward:'Quietus blade'}};
-function updateHud(){const pct=playerState.health;$('#health-value').textContent=Math.round(pct)+'%';$('#health-bar').style.width=pct+'%';$('#sync-value').textContent=Math.round(playerState.sync)+'%';$('#danger-state').classList.toggle('danger',enemies.length>0);$('#danger-state').innerHTML=enemies.length?'<i></i> THREAT':'<i></i> CLEAR';$('#mission-progress').style.width=(playerState.mode==='main'?mainProgress/3:Math.min(100,Object.keys(questInfo).filter(k=>completed.has(k)).length/3*100))+'%';$('#progress-label').textContent=playerState.mode==='main'?`${mainProgress} / 3`:`${Object.keys(questInfo).filter(k=>completed.has(k)).length} / 3`;$('#mission-title').textContent=playerState.mode==='main'?'A voice in the static':'Lifelines';$('#mission-copy').textContent=playerState.mode==='main'?(mainProgress<3?'Follow the signal to the old transit relays. Someone is waiting on the other side.':'The signal is quiet now. Nyx has one last thing to tell you.'):'Small promises. Shared meals. A future that belongs to you.';$('#mode-label').innerHTML=playerState.mode==='main'?'MAIN STORY <span>CHAPTER 01</span>':'LIFELINES <span>YOUR OWN PACE</span>';$('#switch-mode').innerHTML=playerState.mode==='main'?'↗ &nbsp;Switch to Lifelines':'↗ &nbsp;Return to main story';$('#weapon-name').textContent=playerState.weapon;$('#companion-tag').classList.toggle('hide-companion',playerState.camera==='first');document.body.classList.toggle('mobile-mode',playerState.device==='mobile');document.body.classList.toggle('first-person',playerState.camera==='first');}
+function updateHud(){const pct=playerState.health;$('#health-value').textContent=Math.round(pct)+'%';$('#health-bar').style.width=pct+'%';$('#sync-value').textContent=Math.round(playerState.sync)+'%';$('#danger-state').classList.toggle('danger',enemies.length>0);$('#danger-state').innerHTML=enemies.length?'<i></i> THREAT':'<i></i> CLEAR';$('#mission-progress').style.width=(playerState.mode==='main'?mainProgress/3:Math.min(100,Object.keys(questInfo).filter(k=>completed.has(k)).length/3*100))+'%';$('#progress-label').textContent=playerState.mode==='main'?`${mainProgress} / 3`:`${Object.keys(questInfo).filter(k=>completed.has(k)).length} / 3`;$('#mission-title').textContent=playerState.mode==='main'?'A voice in the static':'Lifelines';$('#mission-copy').textContent=playerState.mode==='main'?(mainProgress<3?'Follow the signal to the old transit relays. Someone is waiting on the other side.':'The signal is quiet now. Nyx has one last thing to tell you.'):'Small promises. Shared meals. A future that belongs to you.';$('#mode-label').innerHTML=playerState.mode==='main'?'MAIN STORY <span>CHAPTER 01</span>':'LIFELINES <span>YOUR OWN PACE</span>';$('#switch-mode').innerHTML=playerState.mode==='main'?'↗ &nbsp;Switch to Lifelines':'↗ &nbsp;Return to main story';$('#weapon-name').textContent=playerState.weapon;$('#companion-tag').classList.toggle('hide-companion',playerState.camera==='first');player.visible=playerState.camera!=='first';document.body.classList.toggle('mobile-mode',playerState.device==='mobile');document.body.classList.toggle('first-person',playerState.camera==='first');}
 function notify(title){$('#toast-title').textContent=title;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3800)}
 function modeSwitch(){playerState.mode=playerState.mode==='main'?'life':'main';updateHud();notify(playerState.mode==='life'?'Lifelines open · main story paused':'Main story resumed');}
 const modal=$('#modal-backdrop'), content=$('#modal-content');
