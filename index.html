@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101813" />
+  <title>Pocket Realms — Card Clash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Pocket Realms home"><span class="brand-mark">▦</span><span>POCKET <b>REALMS</b><small>TACTICAL CARD CLASH</small></span></a>
+      <div class="top-center"><span class="live-dot"></span> THE WILDWOOD CIRCUIT <span class="top-divider">/</span> MATCH 01</div>
+      <div class="header-actions">
+        <button class="icon-btn" id="rulesBtn" title="How to play" aria-label="How to play">i</button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">⚙</button>
+        <div class="profile"><span class="avatar-mini">✦</span><span>TRAILBLAZER<small>RANK 07</small></span></div>
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <aside class="left-rail">
+        <div class="rail-title">YOUR RUN <span>01 / 03</span></div>
+        <div class="quest-card"><div class="quest-icon">✧</div><div><small>DAILY QUEST</small><strong>Win a duel</strong><span>One step closer to the summit</span></div><i>›</i><div class="quest-progress"><span></span></div></div>
+        <div class="rail-title deck-title">YOUR DECK <span id="deckCount">20 CARDS</span></div>
+        <div class="deck-stack" aria-label="Deck"><div class="deck-back"><span>▦</span><small>REALMS<br>DECK</small></div><div class="deck-counter" id="deckRemaining">20</div></div>
+        <div class="deck-note">Draw a card at the<br>start of your turn.</div>
+        <div class="rail-divider"></div>
+        <div class="legend-label">FIELD GUIDE</div>
+        <button class="guide-link" id="guideBtn"><span>⌘</span> How to play <b>↗</b></button>
+        <button class="guide-link" id="collectionBtn"><span>▤</span> Card index <b>↗</b></button>
+        <div class="left-footer"><span class="status-pip"></span> ALL SYSTEMS READY</div>
+      </aside>
+
+      <section class="table-area" aria-label="Game board">
+        <div class="table-topline"><div><span class="location-icon">⌖</span> <b>FERNGLADE</b><span class="table-sub"> / SUNLIT CLEARING</span></div><div class="round-pill">ROUND <b id="roundNumber">01</b></div></div>
+        <div class="battlefield" id="battlefield">
+          <div class="board-grid"></div>
+          <div class="board-edge"></div>
+          <div class="assembly-track" id="assemblyTrack" aria-label="Assembly fragments"><span class="assembly-label">ASSEMBLY</span><span class="assembly-dots"></span></div>
+          <div class="arena-label enemy-label">RIVAL TERRITORY</div>
+          <div class="arena-label you-label">YOUR TERRITORY</div>
+          <section class="player-zone enemy-zone">
+            <div class="fighter-row enemy-fighter-row">
+              <div class="fighter enemy-fighter" id="enemyHero" data-target="hero">
+                <div class="fighter-shadow"></div><div class="fighter-cube rival-cube"><span>◈</span></div>
+                <div class="fighter-info"><div class="fighter-name">MOSSBYTE <span class="ai-tag">AI</span></div><div class="health-line"><span class="heart">♥</span><div class="health-track"><i id="enemyHealthBar"></i></div><b id="enemyHealth">24</b></div></div>
+              </div>
+              <div class="enemy-intent"><span class="intent-eye">◉</span><span><small>RIVAL'S PLAN</small><b id="enemyIntent">Gathering energy...</b></span></div>
+            </div>
+            <div class="unit-row enemy-units" id="enemyUnits"></div>
+          </section>
+          <div class="center-marker"><span>✦</span></div>
+          <section class="player-zone you-zone">
+            <div class="unit-row your-units" id="yourUnits"></div>
+            <div class="fighter-row your-fighter-row">
+              <div class="fighter you-fighter" id="yourHero">
+                <div class="fighter-shadow"></div><div class="fighter-cube hero-cube"><span>✦</span></div>
+                <div class="fighter-info"><div class="fighter-name">YOU <span class="you-tag">PLAYER</span></div><div class="health-line"><span class="heart">♥</span><div class="health-track"><i id="playerHealthBar"></i></div><b id="playerHealth">24</b></div></div>
+              </div>
+              <div class="energy-wrap"><div class="energy-label">WILD ENERGY <span id="energyText">1 / 1</span></div><div class="energy-orbs" id="energyOrbs"></div></div>
+            </div>
+          </section>
+          <div class="turn-banner" id="turnBanner">YOUR TURN <span>✦</span></div>
+          <div class="attack-fx" id="attackFx" aria-hidden="true"></div>
+        </div>
+        <div class="battle-controls"><div class="turn-hint" id="turnHint">Play cards, then send your crew into the clearing.</div><button id="endTurnBtn" class="end-turn-btn">END TURN <span>↗</span></button></div>
+      </section>
+
+      <aside class="right-rail">
+        <div class="rival-card"><div class="rival-head"><div class="rival-portrait"><span>◈</span><i></i></div><div><small>YOUR RIVAL</small><strong>MOSSBYTE</strong><span class="rival-status"><i></i> ONLINE</span></div><button class="more-btn" aria-label="More">···</button></div><div class="rival-quote" id="rivalQuote">“Let's see what grows.”</div><div class="rival-meta"><span>DIFFICULTY</span><b id="difficultyBadge">MEDIUM</b></div></div>
+        <div class="log-head"><div class="rail-title">FIELD NOTES</div><span class="log-live"><i></i> LIVE</span></div>
+        <div class="battle-log" id="battleLog" aria-live="polite"></div>
+        <div class="right-tip"><div>✧</div><span><b>FIELD TIP</b><br>Some allies grow stronger when their friends fall.</span></div>
+      </aside>
+    </div>
+
+    <footer class="hand-area">
+      <div class="hand-top"><div><span class="hand-icon">▤</span><b>YOUR HAND</b><span class="hand-count" id="handCount">0 CARDS</span></div><div class="hand-tip" id="handTip">SELECT A CARD TO INSPECT · CLICK AGAIN TO PLAY</div><button class="sort-btn" id="sortBtn">⌕ <span>SORT</span></button></div>
+      <div class="hand" id="hand" aria-label="Your hand"></div>
+      <div class="hand-bottom"><span>POCKET REALMS <i>•</i> THE WILDWOOD CIRCUIT</span><span>TURN <b id="turnNumber">01</b> <i>•</i> <span id="drawCount">20</span> IN DECK</span></div>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-kicker" id="modalKicker">FIELD GUIDE / 01</div><h2 id="modalTitle">How to play</h2><div class="modal-content" id="modalContent"></div></section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="game.js"></script>
+</body>
+</html>
