@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Veil of Ash</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b0c;color:#e8e2d4;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100vw;height:100vh;image-rendering:auto}.hud{position:fixed;left:22px;top:20px;width:min(330px,42vw);pointer-events:none}.bar{height:10px;margin:7px 0;background:#17191a;border:1px solid #4a4740;box-shadow:0 2px 10px #000}.fill{height:100%;transition:width .12s}.health{background:linear-gradient(90deg,#791b1b,#c43a32)}.stamina{background:linear-gradient(90deg,#2f7a41,#70b95c)}.mana{background:linear-gradient(90deg,#283f7d,#5576ca)}.hud small{display:block;text-shadow:0 2px 3px #000;letter-spacing:2px}.boss{position:fixed;top:20px;left:50%;transform:translateX(-50%);width:min(520px,55vw);text-align:center;display:none}.bossname{font-size:15px;letter-spacing:5px;text-transform:uppercase;text-shadow:0 2px 5px #000}.notice{position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(25px,5vw,58px);letter-spacing:8px;opacity:0;text-shadow:0 3px 12px #000;pointer-events:none}.controls{position:fixed;bottom:20px;left:20px;right:20px;display:none;justify-content:space-between;pointer-events:none}.touchgroup{display:flex;gap:10px}.btn{width:62px;height:62px;border:1px solid rgba(220,210,185,.35);border-radius:50%;background:rgba(20,22,23,.6);color:#ddd4be;font:26px Georgia;pointer-events:auto;touch-action:none;user-select:none;display:grid;place-items:center}.small{width:54px;height:54px}.btn:active{background:rgba(130,115,82,.55)}@media(pointer:coarse),(max-width:900px){.controls{display:flex}.hud{left:12px;top:10px}.boss{top:10px}}@media(max-width:600px){.hud{width:220px}.boss{width:65vw}.btn{width:56px;height:56px}.small{width:48px;height:48px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><small id="levelname">ASHEN WALKWAY</small><div class="bar"><div id="hp" class="fill health"></div></div><div class="bar"><div id="st" class="fill stamina"></div></div><div class="bar"><div id="mp" class="fill mana"></div></div><small id="souls">ASHES 0</small></div>
+<div id="boss" class="boss"><div id="bossname" class="bossname">The Hollow Warden</div><div class="bar"><div id="bhp" class="fill health"></div></div></div>
+<div id="notice" class="notice"></div>
+<div class="controls"><div class="touchgroup"><div class="btn" data-key="ArrowLeft">‹</div><div class="btn" data-key="ArrowRight">›</div></div><div class="touchgroup"><div class="btn small" data-key="KeyK">⚔</div><div class="btn small" data-key="KeyL">✦</div><div class="btn" data-key="KeyJ">↟</div></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Enter'&&state==='title')start();if(e.code==='KeyR'&&state==='dead')restart();if(['ArrowLeft','ArrowRight','ArrowUp','KeyJ','KeyK','KeyL'].includes(e.code))e.prevent.preventDefault?.()});addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.prevent();keys[k]=true});b.addEventListener('pointerup',e=>{e.prevent();keys[k]=false});b.addEventListener('pointercancel',()=>keys[k]=false)});
+let state='title',frame=0,last=performance.now(),shake=0,ashes=0,checkpoint={x:120,y:0},camera=0;
+const world={w:2600,h:900,ground:720};
+let player,boss,projectiles=[],particles=[],enemies=[];
+function start(){ashes=0;checkpoint={x:120,y:world.ground-60};restart();state='play';notice('THE LONG DESCENT',1500)}
+function restart(){player={x:checkpoint.x,y:checkpoint.y,vx:0,vy:0,w:30,h:54,hp:100,maxHp:100,st:100,maxSt:100,mp:70,maxMp:70,face:1,ground:false,attack:0,roll:0,iFrame:0,heal:0,anim:0};camera=player.x-W*.35;boss={x:2200,y:586,w:96,h:134,hp:420,maxHp:420,active:false,attack:0,hit:0,phase:1,vy:0,ground:true,face:-1};projectiles=[];particles=[];enemies=[makeEnemy(620,world.ground-48),makeEnemy(1050,world.ground-48),makeEnemy(1420,world.ground-48),makeEnemy(1780,world.ground-48)]}
+function makeEnemy(x,y){return{x,y,w:42,h:48,hp:70,maxHp:70,face:-1,attack:0,hit:0,dead:false,deadTime:0,home:x,range:180}}
+restart();
+function notice(t,ms=1200){const n=document.getElementById('notice');n.textContent=t;n.style.opacity=1;n.style.transition='opacity .8s';clearTimeout(n._t);n._t=setTimeout(()=>n.style.opacity=0,ms)}
+function rects(a,b){return a.x<a.x+b.w&&a.x+a.w>b.x&&a.y<a.y+b.h&&a.y+a.h>b.y}
+function platformHit(a,prevY){return a.y+a.h>=world.ground&&prevY+a.h<=world.ground+8}
+function attack(){if(player.attack>0||player.roll>0||player.st<12||player.heal>0)return;player.attack=.32;player.st-=12;const range=70,x=player.x+(player.face>0?32:-76),y=player.y+8;slash(range,x,y)}
+function slash(range,x,y){const box={x,y,w:range,h:64};[...enemies,boss].filter(e=>!e.dead).forEach(e=>{if(rects(box,e)){e.hp-=35+(player.face===1?0:0);e.hit=.18;shake=5;for(let i=0;i<8;i++)particles.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random-.5)*220,vy:(Math.random-.5)*220,l:25,color:'#b9a27b'})}})}
+function magic(){if(player.mp<18||player.attack>0||player.heal>0)return;player.mp-=18;shake=3;const p={x:player.x+(player.face>0?35:-10),y:player.y+20,vx:player.face*520,vy:0,w:14,h:10,l:2,enemy:false};projectiles.push(p)}
+function heal(){if(player.heal>0||player.mp<15||player.hp>=player.maxHp)return;player.heal=1.1;player.mp-=15}
+function update(dt){if(state==='title'||state==='dead'||state==='win')return;frame++;if(keys.KeyK&&!player._k){attack()}if(keys.KeyL&&!player._l){magic()}if(keys.KeyJ&&!player._j){if(player.ground&&player.st>=20){player.roll=.38;player.iFrame=.38;player.vx=player.face*620;player.st-=20}else if(player.heal<=0){heal()}}player._k=keys.KeyK;player._l=keys.KeyL;player._j=keys.KeyJ;
+ if(player.heal>0){player.heal-=dt;if(player.heal<=.02){player.hp=Math.min(player.maxHp,player.hp+45)}}
+ let move=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);if(!player.roll)player.vx+=(move*260-player.vx)*Math.min(1,dt*12);if(move)player.face=move;
+ if((keys.ArrowUp||keys.KeyJ)&&player.ground&&player.roll<=0&&player.heal<=0){player.vy=-560;player.ground=false}
+ player.vy+=1500*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;if(player.y+player.h>=world.ground&&player.vy>=0){player.y=world.ground-player.h;player.vy=0;player.ground=true}else player.ground=false;player.x=Math.max(35,Math.min(world.w-player.w-35,player.x));
+ player.attack=Math.max(0,player.attack-dt);player.roll=Math.max(0,player.roll-dt);player.iFrame=Math.max(0,player.iFrame-dt);player.anim+=Math.abs(player.vx)*dt*.03;player.st=Math.min(player.maxSt,player.st+28*dt);player.mp=Math.min(player.maxMp,player.mp+7*dt);
+ if(player.x>1980&&!boss.active){boss.active=true;document.getElementById('boss').style.display='block';notice('THE HOLLOW WARDEN',1600)}
+ enemies.forEach(e=>{if(e.dead){e.deadTime+=dt;if(e.deadTime>1.5)e.dead=true;return}if(e.hit>0)e.hit-=dt;const dx=player.x-e.x;if(Math.abs(dx)<e.range&&Math.abs(player.y-e.y)<100){e.face=dx<0?-1:1;e.x+=e.face*55*dt}else e.x+=(e.home-e.x)*dt*.4;if(e.attack>0)e.attack-=dt;if(Math.abs(dx)<55&&Math.abs(player.y-e.y)<70&&e.attack<=0){e.attack=1.15;if(player.iFrame<=0&&rects(player,e)){damage(12)}}});
+ if(boss.active&&boss.hp>0){if(boss.hit>0)boss.hit-=dt;const dx=player.x-boss.x;boss.face=dx<0?-1:1;if(boss.attack>0)boss.attack-=dt;else if(Math.abs(dx)<260){boss.attack=1.25;boss.vx=0;if(Math.random()<.55){projectiles.push({x:boss.x+(boss.face>0?boss.w:0),y:boss.y+45,vx:-boss.face*190,vy:0,w:18,h:18,l:4,enemy:true})}else boss.vx=boss.face*260}else boss.vx=dx>0?55:-55;boss.x+=boss.vx*dt;boss.x=Math.max(2050,Math.min(2480,boss.x));if(boss.attack>.9&&Math.abs(dx)<100&&player.iFrame<=0&&rects(player,boss))damage(22)}
+ projectiles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.enemy&&rects(p,player)&&player.iFrame<=0){damage(16);p.l=0}else if(!p.enemy&&[...enemies,boss].some(e=>!e.dead&&rects(p,e))){const target=[...enemies,boss].find(e=>!e.dead&&rects(p,e));target.hp-=24;target.hit=.16;p.l=0;shake=4}});projectiles=projectiles.filter(p=>p.l>0);
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.l-=dt});particles=particles.filter(p=>p.l>0);
+ enemies.forEach(e=>{if(!e.dead&&e.hp<=0){e.dead=true;ashes+=35;for(let i=0;i<12;i++)particles.push({x:e.x+20,y:e.y+20,vx:(Math.random-.5)*180,vy:(Math.random-.5)*180,l:35,color:'#b9a27b'})}});
+ if(boss.hp<=0&&boss.active){boss.active=false;document.getElementById('boss').style.display='none';ashes+=500;state='win';notice('WARDEN VANQUISHED',999999)}
+ if(player.hp<=0){state='dead';notice('YOU HAVE FALLEN',999999)}
+ camera+=(player.x-W*.38-camera)*Math.min(1,dt*5);camera=Math.max(0,Math.min(world.w-W,camera));shake*=.85;
+ document.getElementById('hp').style.width=(player.hp/player.maxHp*100)+'%';document.getElementById('st').style.width=(player.st/player.maxSt*100)+'%';document.getElementById('mp').style.width=(player.mp/player.maxMp*100)+'%';document.getElementById('souls').textContent='ASHES '+ashes;document.getElementById('bhp').style.width=(boss.hp/boss.maxHp*100)+'%';
+}
+function damage(n){if(player.iFrame>0)return;player.hp-=n;player.iFrame=.7;shake=10}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){ctx.save();ctx.clearRect(0,0,W,H);const sx=(Math.random-.5)*shake,sy=(Math.random-.5)*shake;ctx.translate(sx-camera,sy);
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#181e20');g.addColorStop(.55,'#46504d');g.addColorStop(1,'#151817');ctx.fillStyle=g;ctx.fillRect(camera,0,W,H);
+ ctx.fillStyle='#252d2c';for(let i=0;i<12;i++){let x=i*260-camera*.18;ctx.beginPath();ctx.moveTo(x,600);ctx.lineTo(x+90,300+i%3*60);ctx.lineTo(x+180,600);ctx.fill()}ctx.fillStyle='#111817';ctx.fillRect(camera,610,W,190);
+ ctx.fillStyle='#222724';ctx.fillRect(0,world.ground,world.w,180);ctx.fillStyle='#414640';ctx.fillRect(0,world.ground,world.w,8);
+ ctx.fillStyle='#202526';for(let x=500;x<1900;x+=180){ctx.fillRect(x,world.ground-190,50,190);ctx.fillRect(x-20,world.ground-190,90,14)}
+ ctx.fillStyle='#c7c0a1';ctx.beginPath();ctx.arc(190,150,28,0,7);ctx.fill();ctx.globalAlpha=.08;ctx.beginPath();ctx.arc(190,150,65,0,7);ctx.fill();ctx.globalAlpha=1;
+ enemies.forEach(e=>drawEnemy(e));if(boss.hp>0)drawBoss(boss);drawPlayer();projectiles.forEach(p=>{ctx.fillStyle=p.enemy?'#8a3434':'#9ebad1';ctx.beginPath();ctx.arc(p.x,p.y, p.enemy?9:7,0,7);ctx.fill()});particles.forEach(p=>{ctx.globalAlpha=Math.min(1,p.l/12);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)});ctx.globalAlpha=1;
+ ctx.restore();if(state==='title')drawTitle();if(state==='dead')drawEnd('YOU HAVE FALLEN','Press R to return');if(state==='win')drawEnd('WARDEN VANQUISHED','The veil grows thin')}
+function drawPlayer(){ctx.save();ctx.translate(player.x+15,player.y+27);ctx.scale(player.face,1);if(player.iFrame>0&&Math.floor(frame/4)%2)ctx.globalAlpha=.35;ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(0,-20,13,0,7);ctx.fill();ctx.fillStyle='#3b4140';ctx.fillRect(-13,-8,26,38);ctx.fillStyle='#1a1c1d';ctx.fillRect(-13,29,9,18);ctx.fillRect(5,29,9,18);ctx.strokeStyle='#b6ad91';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(8,-3);ctx.lineTo(34,17);ctx.stroke();if(player.attack>0){ctx.strokeStyle='rgba(224,211,174,.8)';ctx.lineWidth=8;ctx.beginPath();ctx.arc(10,5,52,-1.2,.8);ctx.stroke()}ctx.restore()}
+function drawEnemy(e){if(e.dead&&e.deadTime>1.4)return;ctx.save();ctx.translate(e.x+e.w/2,e.y+e.h/2);ctx.scale(e.face,1);ctx.fillStyle=e.hit>0?'#d1b89a':'#343934';ctx.beginPath();ctx.moveTo(-18,-24);ctx.lineTo(18,-24);ctx.lineTo(24,20);ctx.lineTo(-24,20);ctx.fill();ctx.fillStyle='#171a19';ctx.fillRect(-21,20,10,22);ctx.fillRect(11,20,10,22);ctx.fillStyle='#9d9b83';ctx.fillRect(-12,-14,7,4);ctx.restore()}
+function drawBoss(b){ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h/2);ctx.scale(b.face,1);ctx.fillStyle=b.hit>0?'#d2c3a2':'#242825';ctx.beginPath();ctx.moveTo(-40,-55);ctx.lineTo(-24,-75);ctx.lineTo(0,-62);ctx.lineTo(38,-76);ctx.lineTo(45,-45);ctx.lineTo(38,55);ctx.lineTo(-38,55);ctx.fill();ctx.fillStyle='#111312';ctx.fillRect(-34,55,18,79);ctx.fillRect(18,55,18,79);ctx.fillStyle='#b8aa7e';ctx.fillRect(-28,-42,12,5);ctx.restore()}
+function drawTitle(){ctx.fillStyle='rgba(4,6,6,.76)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#d7cfb8';ctx.font='italic '+Math.min(78,W*.1)+'px Georgia';ctx.fillText('VEIL OF ASH',W/2,H*.34);ctx.fillStyle='#898b7d';ctx.font='16px Georgia';ctx.fillText('A DARK FANTASY DESCENT',W/2,H*.34+34);ctx.fillStyle='#d3cbb5';ctx.font='22px Georgia';ctx.fillText('PRESS ENTER',W/2,H*.58);ctx.font='14px Georgia';ctx.fillStyle='#aaa793';ctx.fillText('A / D  MOVE    W  JUMP    K  ATTACK    L  MAGIC',W/2,H*.66)}
+function drawEnd(a,b){ctx.fillStyle='rgba(4,5,5,.72)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#d7cfb8';ctx.font='italic '+Math.min(60,W*.08)+'px Georgia';ctx.fillText(a,W/2,H*.46);ctx.fillStyle='#aaa793';ctx.font='18px Georgia';ctx.fillText(b,W/2,H*.55)}
+function loop(t){let dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
